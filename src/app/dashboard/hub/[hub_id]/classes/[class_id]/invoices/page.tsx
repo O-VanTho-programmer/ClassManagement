@@ -11,7 +11,9 @@ import {
     AlertCircle,
     User,
     Calendar,
-    BookOpen
+    BookOpen,
+    QrCode,
+    ExternalLink
 } from 'lucide-react';
 
 import { useGetClassById } from '@/hooks/useGetClassById';
@@ -111,23 +113,36 @@ export default function ClassInvoices() {
         <div className="flex flex-col h-full bg-slate-50/50 font-sans text-slate-900">
             {/* Header Section */}
             <div className="bg-white border-b border-slate-200 px-8 py-5 shrink-0">
-                <div className="flex items-center gap-4 mb-4">
-                    <button 
-                        onClick={() => router.push(`/dashboard/hub/${hub_id}/classes/${class_id}`)}
-                        className="p-2 hover:bg-slate-100 rounded-lg text-slate-500 hover:text-slate-800 transition-colors"
-                    >
-                        <ArrowLeft className="w-5 h-5" />
-                    </button>
-                    <div>
-                        <div className="flex items-center gap-2 text-slate-500 text-xs font-semibold uppercase tracking-wider mb-0.5">
-                            <BookOpen className="w-3.5 h-3.5" />
-                            Class: {classData?.name || 'Loading...'}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+                    <div className="flex items-center gap-4">
+                        <button 
+                            onClick={() => router.push(`/dashboard/hub/${hub_id}/classes/${class_id}`)}
+                            className="p-2 hover:bg-slate-100 rounded-lg text-slate-500 hover:text-slate-800 transition-colors"
+                        >
+                            <ArrowLeft className="w-5 h-5" />
+                        </button>
+                        <div>
+                            <div className="flex items-center gap-2 text-slate-500 text-xs font-semibold uppercase tracking-wider mb-0.5">
+                                <BookOpen className="w-3.5 h-3.5" />
+                                Class: {classData?.name || 'Loading...'}
+                            </div>
+                            <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
+                                <CreditCard className="w-6 h-6 text-indigo-600" />
+                                Tuition & Billing Invoices
+                            </h1>
                         </div>
-                        <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
-                            <CreditCard className="w-6 h-6 text-indigo-600" />
-                            Tuition & Billing Invoices
-                        </h1>
                     </div>
+
+                    <a
+                        href="/public/tuition"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 px-4 py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold rounded-xl border border-indigo-200 transition-all shadow-sm shrink-0 self-start sm:self-auto"
+                    >
+                        <QrCode className="w-4 h-4 text-indigo-600" />
+                        Open Student Payment Gate
+                        <ExternalLink className="w-3.5 h-3.5 opacity-60" />
+                    </a>
                 </div>
 
                 {/* Metrics Cards */}

@@ -83,7 +83,54 @@ A comprehensive, full-stack class management application built with Next.js 15, 
   - Supports batch grading for multiple students
 - **Manual Grading Override**: Teachers can manually adjust AI grades
 - **Grade Breakdown**: Per-question grade tracking with feedback
-- **Submission Tracking**: Track submission status and due dates
+### 💳 Invoice Lifecycle & Tuition Payments
+
+TutorDesk features an automated, end-to-end tuition billing and payment pipeline supporting both teacher-managed workflows and student self-service checkout:
+
+```
+[1. Trigger]                  [2. Invoice Created]              [3. Payment Intent]
+Student Enrolled        ───►  Status: Unpaid (IsPaid=0)   ───►  Student selects 1+ classes
+       OR                     DueDate: +14 Days / Cycle         Combined into Payment Order
+Recurring Cron Check          Tracked in Class Dashboard        Dynamic VietQR generated
+                                                                          │
+                                                                          ▼
+[6. Receipt & Alerts]         [5. Webhook & Idempotency]        [4. Bank Transfer]
+Digital Tuition Receipt  ◄───  POST /api/webhooks/banking ◄───  Student scans VietQR
+Teacher Notified (In-App)      tuition_transaction logged       Memo: OrderCode (TDXXXXXX)
+Invoice Marked Paid (IsPaid=1) Idempotency Key Guard
+```
+
+#### 1. Generation Phase
+- **Initial Enrollment**: When a student is enrolled in a class (`/api/add_student_into_class`), an invoice record is automatically created for Cycle #1 (`IsPaid = 0`, `Amount = class.Tuition`, `DueDate = StartDate + 14 days`).
+- **Recurring Cycle Invoices**: Classes configured with `Monthly` or `Quarter` tuition automatically generate subsequent billing period invoices via a daily background cron job (`/api/cron/check_invoices`) based on `BillingIntervalMonths`.
+
+#### 2. Management & Presentation Phase
+- **Teacher Billing Dashboard** (`/dashboard/hub/[hub_id]/classes/[class_id]/invoices`):
+  - Real-time billing metrics: Total Billed, Collected, Outstanding, and Payment Collection Rate.
+  - Interactive table with search, status filtering (`All`, `Paid`, `Unpaid`, `Overdue`), and manual toggle switches for cash or direct offline collections.
+  - Direct shortcut to open the public student payment gate.
+- **Student Payment Gate** (`/public/tuition`):
+  - Publicly accessible checkout portal requiring no student login credentials.
+  - Real-time student profile search and outstanding balance lookup.
+  - **Multi-Class Bundling**: Allows students/parents to check one or multiple unpaid classes, dynamically calculating the grand total amount.
+
+#### 3. Checkout & Dynamic VietQR Phase
+- Generates a unique `payment_order` with an unguessable order code (e.g. `TD8F92A1`) and itemizes the selected class invoices in `payment_order_item`.
+- Constructs a dynamic NAPAS 24/7 VietQR code with 1-click copy buttons for bank name, account number, account holder, exact amount, and transfer memo.
+- Initiates real-time client heartbeat polling (`/api/public/payment/order-status/[order_code]`) to detect transaction completion.
+
+#### 4. Webhook Processing & Idempotency Guard
+- When funds are transferred, the banking core dispatches `POST /api/webhooks/banking`:
+  - **Idempotency Guard**: Matches `IdempotencyKey` against the `tuition_transaction` ledger. If duplicate requests or network retries are received, the webhook immediately returns `status: "ignored_duplicate"` with HTTP 200 to strictly prevent double-charging.
+  - **Atomic SQL Transaction**:
+    - Inserts a record into `tuition_transaction` with audit metadata (`HubId`, `StudentId`, `Amount`, `PaymentMethod`, `BankTransactionRef`, `PaidAt`), ready for future sales trend reporting.
+    - Updates `payment_order.Status = 'Completed'`.
+    - Updates all linked class invoices in `invoice`: `IsPaid = 1, UpdatedDate = NOW()`.
+  - **Automated Notifications**: Automatically executes `dispatchNotification()` to alert the teacher and assistant of each paid class with full payment details.
+
+#### 5. Confirmation & Digital Receipt Phase
+- The frontend live poller detects completion and automatically transitions to the final **Digital Receipt** view.
+- Displays an official printable tuition receipt (`window.print()`) with a verified "PAID" seal, student information, itemized class fees, bank reference number, and timestamp.
 
 ### 🤖 AI Features
 - **Automated Homework Grading**: 

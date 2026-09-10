@@ -84,6 +84,32 @@ TutorDesk is currently in active development, with core features (User Authentic
 - [x] Refactored `useGetNotifications` to fetch type-safely via custom Axios client `api`.
 - [x] Formulated typed `NotificationSchema` and bound structured notifications inside `UserNotification` drawer.
 
+### 12. Student Tuition Purchase & VietQR Payment Gate
+- [x] **Database Schema & Financial Ledger**:
+  - `payment_order`: Stores orders, combined totals, and unique transfer memo codes (`OrderCode`).
+  - `payment_order_item`: Links combined orders to individual class invoices.
+  - `tuition_transaction`: First-class financial transaction ledger storing `IdempotencyKey`, `HubId`, `StudentId`, `Amount`, `PaymentMethod`, and `PaidAt` to eliminate duplicate processing and power future Sales Trend analytics.
+- [x] **Public Payment APIs**:
+  - `GET /api/public/payment/students`: Search and list student profiles with outstanding balances.
+  - `GET /api/public/payment/student-classes`: Fetch unpaid class invoices for a student.
+  - `POST /api/public/payment/create-order`: Bundles multiple selected classes, calculates the grand total, and constructs dynamic VietQR transfer codes.
+  - `GET /api/public/payment/order-status/[order_code]`: Live polling endpoint for real-time status transitions.
+- [x] **Idempotent Banking Core Webhook & Teacher Alerts**:
+  - `POST /api/webhooks/banking`: Strictly validates transaction idempotency, executes an atomic SQL transaction to mark `payment_order` completed and `invoice` items paid, and dispatches automated notifications to class teachers and assistants.
+  - `POST /api/public/payment/simulate-webhook`: Instant test simulator for developers and QA.
+- [x] **Student Payment Gate UI (`/public/tuition`)**:
+  - Step 1: Student search and profile selection.
+  - Step 2: Multi-class selection checklist with real-time combined price calculation.
+  - Step 3: Dynamic VietQR code display with NAPAS 24/7 bank details, 1-click copy buttons, live radar polling, and test simulation button.
+  - Step 4: Payment Confirmation & Digital Receipt with verified PAID watermark, itemized breakdown, and print/PDF support.
+- [x] **Teacher Dashboard Integration**:
+  - Added "Open Student Payment Gate" action button in Class Invoices dashboard (`invoices/page.tsx`).
+- [x] **Architecture Refactoring & Component Modularization**:
+  - Extracted all payment endpoints into typed service functions in `src/lib/api/payment/` using project Axios client `api`.
+  - Implemented custom React Query hooks in `src/hooks/payment/usePaymentHooks.ts` (`useGetPublicStudents`, `useGetStudentUnpaidClasses`, `useCreatePaymentOrder`, `useGetPaymentOrderStatus`, `useSimulateBankingWebhook`).
+  - Decomposed monolithic `page.tsx` into modular subcomponents: `TuitionHeader`, `StudentSelectionStep`, `ClassSelectionStep`, `VietQrCheckoutStep`, and `DigitalReceiptStep`.
+  - Documented complete "Invoice Lifecycle & Tuition Payments" section in `README.md`.
+
 ---
 
 ## 🛠️ Current Work (In Progress)

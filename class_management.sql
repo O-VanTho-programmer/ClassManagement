@@ -421,7 +421,80 @@ CREATE TABLE `user` (
   PRIMARY KEY (`UserId`),
   UNIQUE KEY `Email_UNIQUE` (`Email`)
 ) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+--
+-- Table structure for table `payment_order`
+--
+
+DROP TABLE IF EXISTS `payment_order`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `payment_order` (
+  `PaymentOrderId` int NOT NULL AUTO_INCREMENT,
+  `OrderCode` varchar(32) NOT NULL,
+  `StudentId` int NOT NULL,
+  `HubId` int NOT NULL,
+  `TotalAmount` decimal(15,0) NOT NULL,
+  `Status` enum('Pending','Completed','Failed','Cancelled') NOT NULL DEFAULT 'Pending',
+  `CreatedDate` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `UpdatedDate` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`PaymentOrderId`),
+  UNIQUE KEY `uniq_order_code` (`OrderCode`),
+  KEY `fk_payment_order_student_idx` (`StudentId`),
+  KEY `fk_payment_order_hub_idx` (`HubId`),
+  CONSTRAINT `fk_payment_order_student` FOREIGN KEY (`StudentId`) REFERENCES `student` (`StudentId`) ON DELETE CASCADE,
+  CONSTRAINT `fk_payment_order_hub` FOREIGN KEY (`HubId`) REFERENCES `hub` (`HubId`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `payment_order_item`
+--
+
+DROP TABLE IF EXISTS `payment_order_item`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `payment_order_item` (
+  `PaymentOrderItemId` int NOT NULL AUTO_INCREMENT,
+  `PaymentOrderId` int NOT NULL,
+  `InvoiceId` int NOT NULL,
+  `Amount` decimal(15,0) NOT NULL,
+  PRIMARY KEY (`PaymentOrderItemId`),
+  KEY `fk_order_item_order_idx` (`PaymentOrderId`),
+  KEY `fk_order_item_invoice_idx` (`InvoiceId`),
+  CONSTRAINT `fk_order_item_order` FOREIGN KEY (`PaymentOrderId`) REFERENCES `payment_order` (`PaymentOrderId`) ON DELETE CASCADE,
+  CONSTRAINT `fk_order_item_invoice` FOREIGN KEY (`InvoiceId`) REFERENCES `invoice` (`InvoiceId`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `tuition_transaction`
+--
+
+DROP TABLE IF EXISTS `tuition_transaction`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `tuition_transaction` (
+  `TransactionId` int NOT NULL AUTO_INCREMENT,
+  `IdempotencyKey` varchar(128) NOT NULL,
+  `PaymentOrderId` int NOT NULL,
+  `StudentId` int NOT NULL,
+  `HubId` int NOT NULL,
+  `Amount` decimal(15,0) NOT NULL,
+  `PaymentMethod` varchar(50) NOT NULL DEFAULT 'VietQR',
+  `BankTransactionRef` varchar(100) DEFAULT NULL,
+  `Status` enum('Success','Refunded','Failed') NOT NULL DEFAULT 'Success',
+  `PaidAt` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `RawPayload` json DEFAULT NULL,
+  PRIMARY KEY (`TransactionId`),
+  UNIQUE KEY `uniq_tx_idempotency` (`IdempotencyKey`),
+  KEY `idx_tx_hub_date` (`HubId`,`PaidAt`),
+  KEY `idx_tx_student` (`StudentId`),
+  CONSTRAINT `fk_tx_hub` FOREIGN KEY (`HubId`) REFERENCES `hub` (`HubId`) ON DELETE CASCADE,
+  CONSTRAINT `fk_tx_order` FOREIGN KEY (`PaymentOrderId`) REFERENCES `payment_order` (`PaymentOrderId`) ON DELETE CASCADE,
+  CONSTRAINT `fk_tx_student` FOREIGN KEY (`StudentId`) REFERENCES `student` (`StudentId`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
