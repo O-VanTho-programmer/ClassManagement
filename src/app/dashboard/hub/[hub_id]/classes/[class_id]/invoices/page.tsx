@@ -127,7 +127,7 @@ export default function ClassInvoices() {
                                 Class: {classData?.name || 'Loading...'}
                             </div>
                             <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
-                                <CreditCard className="w-6 h-6 text-indigo-600" />
+                                <CreditCard className="w-6 h-6 text-blue-600" />
                                 Tuition & Billing Invoices
                             </h1>
                         </div>
@@ -137,9 +137,9 @@ export default function ClassInvoices() {
                         href="/public/tuition"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 px-4 py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold rounded-xl border border-indigo-200 transition-all shadow-sm shrink-0 self-start sm:self-auto"
+                        className="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold rounded-xl border border-blue-200 transition-all shadow-sm shrink-0 self-start sm:self-auto"
                     >
-                        <QrCode className="w-4 h-4 text-indigo-600" />
+                        <QrCode className="w-4 h-4 text-blue-600" />
                         Open Student Payment Gate
                         <ExternalLink className="w-3.5 h-3.5 opacity-60" />
                     </a>
@@ -182,7 +182,7 @@ export default function ClassInvoices() {
 
                     {/* Payment Rate */}
                     <div className="bg-white border border-slate-150 rounded-xl p-4 shadow-sm flex items-center gap-4">
-                        <div className="p-3 bg-purple-50 text-purple-600 rounded-lg">
+                        <div className="p-3 bg-blue-50 text-blue-600 rounded-lg">
                             <AlertCircle className="w-6 h-6" />
                         </div>
                         <div>
@@ -211,7 +211,7 @@ export default function ClassInvoices() {
                                 onClick={() => setActiveFilter(filter)}
                                 className={`px-4 py-1.5 text-xs font-semibold rounded-md capitalize transition-all ${
                                     activeFilter === filter 
-                                        ? 'bg-white text-indigo-600 shadow-sm' 
+                                        ? 'bg-white text-blue-600 shadow-sm' 
                                         : 'text-slate-500 hover:text-slate-800'
                                 }`}
                             >

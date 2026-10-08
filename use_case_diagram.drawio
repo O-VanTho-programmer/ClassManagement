@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" modified="2026-10-08T03:30:00.000Z" agent="Antigravity" version="21.6.8" type="device">
+  <diagram id="tutorDeskUseCase" name="TutorDesk Extended Use Case Diagram">
+    <mxGraphModel dx="1600" dy="1100" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1700" pageHeight="1200" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- SYSTEM BOUNDARY -->
+        <mxCell id="sys_boundary" value="TutorDesk Platform (Capstone 3 Architecture)" style="shape=rect;rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fontStyle=1;fontSize=16;fillColor=#F8FAFC;strokeColor=#64748B;strokeWidth=2;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="250" y="40" width="1080" height="1060" as="geometry" />
+        </mxCell>
+
+        <!-- SUB-SYSTEM BOUNDARIES -->
+        <mxCell id="sub_academic" value="Core Academic &amp; Submission Subsystem" style="shape=rect;rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fontStyle=2;fontSize=12;fillColor=#EFF6FF;strokeColor=#93C5FD;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="280" y="80" width="1020" height="230" as="geometry" />
+        </mxCell>
+
+        <mxCell id="sub_billing" value="Pillar 1: Recurring Billing &amp; Invoicing Subsystem" style="shape=rect;rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fontStyle=2;fontSize=12;fillColor=#F0FDF4;strokeColor=#86EFAC;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="280" y="330" width="1020" height="230" as="geometry" />
+        </mxCell>
+
+        <mxCell id="sub_finance" value="Pillar 2: VietQR &amp; Idempotent Fintech Subsystem" style="shape=rect;rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fontStyle=2;fontSize=12;fillColor=#FEFCE8;strokeColor=#FDE047;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="280" y="580" width="1020" height="250" as="geometry" />
+        </mxCell>
+
+        <mxCell id="sub_notification" value="Pillar 3: Event-Driven Notification Subsystem" style="shape=rect;rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fontStyle=2;fontSize=12;fillColor=#FAF5FF;strokeColor=#D8B4FE;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="280" y="850" width="1020" height="230" as="geometry" />
+        </mxCell>
+
+        <!-- ACTORS (LEFT) -->
+        <mxCell id="actor_admin" value="Hub Owner /&#xa;Admin" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontStyle=1;fillColor=#E2E8F0;strokeColor=#475569;" vertex="1" parent="1">
+          <mxGeometry x="80" y="130" width="60" height="100" as="geometry" />
+        </mxCell>
+
+        <mxCell id="actor_teacher" value="Teacher /&#xa;Assistant" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontStyle=1;fillColor=#E2E8F0;strokeColor=#475569;" vertex="1" parent="1">
+          <mxGeometry x="80" y="440" width="60" height="100" as="geometry" />
+        </mxCell>
+
+        <mxCell id="actor_student" value="Student /&#xa;Parent (Public)" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontStyle=1;fillColor=#E2E8F0;strokeColor=#475569;" vertex="1" parent="1">
+          <mxGeometry x="80" y="700" width="60" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- ACTORS (RIGHT) -->
+        <mxCell id="actor_bank" value="Banking Core&#xa;(VietQR / Napas)" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontStyle=1;fillColor=#FEF08A;strokeColor=#CA8A04;" vertex="1" parent="1">
+          <mxGeometry x="1440" y="650" width="60" height="100" as="geometry" />
+        </mxCell>
+
+        <mxCell id="actor_cron" value="Cron Schedulers&#xa;(Background Worker)" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontStyle=1;fillColor=#BFDBFE;strokeColor=#2563EB;" vertex="1" parent="1">
+          <mxGeometry x="1440" y="400" width="60" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- USE CASES: ACADEMIC -->
+        <mxCell id="uc_classes" value="Manage Classes &amp;&#xa;Granular Permissions" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#3B82F6;" vertex="1" parent="1">
+          <mxGeometry x="320" y="120" width="160" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="uc_attendance" value="Track Attendance &amp;&#xa;Record Comments" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#3B82F6;" vertex="1" parent="1">
+          <mxGeometry x="540" y="120" width="160" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="uc_submit" value="Submit Homework&#xa;(Face Biometric Auth)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#3B82F6;" vertex="1" parent="1">
+          <mxGeometry x="760" y="120" width="170" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="uc_grading" value="AI Automated Grading &amp;&#xa;Human-in-the-Loop Override" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#3B82F6;" vertex="1" parent="1">
+          <mxGeometry x="990" y="120" width="190" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- USE CASES: PILLAR 1 - RECURRING BILLING -->
+        <mxCell id="uc_config_terms" value="Configure Tuition Fees &amp;&#xa;Billing Intervals (Months)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16A34A;" vertex="1" parent="1">
+          <mxGeometry x="320" y="370" width="180" height="65" as="geometry" />
+        </mxCell>
+
+        <mxCell id="uc_view_invoices" value="Monitor Invoices &amp;&#xa;Collection Dashboard" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16A34A;" vertex="1" parent="1">
+          <mxGeometry x="560" y="370" width="170" height="65" as="geometry" />
+        </mxCell>
+
+        <mxCell id="uc_auto_invoices" value="Auto-Evaluate Term Maturity&#xa;&amp; Increment Version (N+1)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16A34A;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="800" y="370" width="190" height="65" as="geometry" />
+        </mxCell>
+
+        <mxCell id="uc_overdue_check" value="Detect Overdue Invoices&#xa;&amp; Escalate Reminders" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16A34A;" vertex="1" parent="1">
+          <mxGeometry x="1060" y="370" width="180" height="65" as="geometry" />
+        </mxCell>
+
+        <!-- USE CASES: PILLAR 2 - VIETQR & FINTECH -->
+        <mxCell id="uc_bundle_cart" value="Search Unpaid Balance &amp;&#xa;Bundle Multi-Class Invoices" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CA8A04;" vertex="1" parent="1">
+          <mxGeometry x="320" y="630" width="180" height="65" as="geometry" />
+        </mxCell>
+
+        <mxCell id="uc_gen_vietqr" value="Generate Dynamic VietQR&#xa;with OrderCode Memo" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CA8A04;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="560" y="630" width="180" height="65" as="geometry" />
+        </mxCell>
+
+        <mxCell id="uc_webhook_idempotency" value="Process Banking Webhook&#xa;(Idempotency Key &amp; ACID Tx)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CA8A04;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="810" y="630" width="190" height="65" as="geometry" />
+        </mxCell>
+
+        <mxCell id="uc_receipt" value="Render &amp; Print Verified&#xa;Digital Tuition Receipt" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CA8A04;" vertex="1" parent="1">
+          <mxGeometry x="1070" y="630" width="180" height="65" as="geometry" />
+        </mxCell>
+
+        <!-- USE CASES: PILLAR 3 - NOTIFICATIONS -->
+        <mxCell id="uc_dispatch_staff" value="Auto-Resolve Class Staff&#xa;&amp; Dispatch Notifications" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#9333EA;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="320" y="900" width="180" height="65" as="geometry" />
+        </mxCell>
+
+        <mxCell id="uc_view_notif" value="View, Star, Filter &amp;&#xa;Trash In-App Notifications" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#9333EA;" vertex="1" parent="1">
+          <mxGeometry x="570" y="900" width="180" height="65" as="geometry" />
+        </mxCell>
+
+        <mxCell id="uc_deeplink" value="Navigate Directly to Entity&#xa;via In-App Deep Link" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#9333EA;" vertex="1" parent="1">
+          <mxGeometry x="820" y="900" width="180" height="65" as="geometry" />
+        </mxCell>
+
+        <mxCell id="uc_cron_deadlines" value="Trigger 48h Deadline &amp;&#xa;Closure Alerts" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#9333EA;" vertex="1" parent="1">
+          <mxGeometry x="1070" y="900" width="180" height="65" as="geometry" />
+        </mxCell>
+
+        <!-- INCLUDES / EXTENDS -->
+        <mxCell id="rel_inc_qr" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="html=1;verticalAlign=bottom;labelBackgroundColor=none;endArrow=open;endFill=0;dashed=1;strokeColor=#475569;" edge="1" parent="1" source="uc_bundle_cart" target="uc_gen_vietqr">
+          <mxGeometry width="160" relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="rel_inc_receipt" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="html=1;verticalAlign=bottom;labelBackgroundColor=none;endArrow=open;endFill=0;dashed=1;strokeColor=#475569;" edge="1" parent="1" source="uc_webhook_idempotency" target="uc_receipt">
+          <mxGeometry width="160" relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="rel_inc_notif_hook" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="html=1;verticalAlign=bottom;labelBackgroundColor=none;endArrow=open;endFill=0;dashed=1;strokeColor=#475569;" edge="1" parent="1" source="uc_webhook_idempotency" target="uc_dispatch_staff">
+          <mxGeometry width="160" relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="rel_inc_notif_cron" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="html=1;verticalAlign=bottom;labelBackgroundColor=none;endArrow=open;endFill=0;dashed=1;strokeColor=#475569;" edge="1" parent="1" source="uc_auto_invoices" target="uc_dispatch_staff">
+          <mxGeometry width="160" relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="rel_ext_deep" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" style="html=1;verticalAlign=bottom;labelBackgroundColor=none;endArrow=open;endFill=0;dashed=1;strokeColor=#475569;" edge="1" parent="1" source="uc_deeplink" target="uc_view_notif">
+          <mxGeometry width="160" relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ACTOR ASSOCIATIONS -->
+        <!-- Admin -->
+        <mxCell id="edge_a1" style="endArrow=none;html=1;strokeColor=#334155;strokeWidth=1.5;" edge="1" parent="1" source="actor_admin" target="uc_classes">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_a2" style="endArrow=none;html=1;strokeColor=#334155;strokeWidth=1.5;" edge="1" parent="1" source="actor_admin" target="uc_config_terms">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Teacher -->
+        <mxCell id="edge_t1" style="endArrow=none;html=1;strokeColor=#334155;strokeWidth=1.5;" edge="1" parent="1" source="actor_teacher" target="uc_attendance">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_t2" style="endArrow=none;html=1;strokeColor=#334155;strokeWidth=1.5;" edge="1" parent="1" source="actor_teacher" target="uc_grading">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_t3" style="endArrow=none;html=1;strokeColor=#334155;strokeWidth=1.5;" edge="1" parent="1" source="actor_teacher" target="uc_view_invoices">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_t4" style="endArrow=none;html=1;strokeColor=#334155;strokeWidth=1.5;" edge="1" parent="1" source="actor_teacher" target="uc_view_notif">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Student -->
+        <mxCell id="edge_s1" style="endArrow=none;html=1;strokeColor=#334155;strokeWidth=1.5;" edge="1" parent="1" source="actor_student" target="uc_submit">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_s2" style="endArrow=none;html=1;strokeColor=#334155;strokeWidth=1.5;" edge="1" parent="1" source="actor_student" target="uc_bundle_cart">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_s3" style="endArrow=none;html=1;strokeColor=#334155;strokeWidth=1.5;" edge="1" parent="1" source="actor_student" target="uc_receipt">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Cron Scheduler -->
+        <mxCell id="edge_c1" style="endArrow=none;html=1;strokeColor=#2563EB;strokeWidth=1.5;" edge="1" parent="1" source="actor_cron" target="uc_auto_invoices">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_c2" style="endArrow=none;html=1;strokeColor=#2563EB;strokeWidth=1.5;" edge="1" parent="1" source="actor_cron" target="uc_overdue_check">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_c3" style="endArrow=none;html=1;strokeColor=#2563EB;strokeWidth=1.5;" edge="1" parent="1" source="actor_cron" target="uc_cron_deadlines">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Banking Core -->
+        <mxCell id="edge_b1" style="endArrow=none;html=1;strokeColor=#CA8A04;strokeWidth=1.5;" edge="1" parent="1" source="actor_bank" target="uc_webhook_idempotency">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

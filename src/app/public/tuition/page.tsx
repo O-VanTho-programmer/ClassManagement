@@ -35,7 +35,7 @@ export default function TuitionPaymentGate() {
     };
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-slate-100 flex flex-col justify-between selection:bg-indigo-500 selection:text-white">
+        <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/40 to-indigo-50/30 text-slate-900 flex flex-col justify-between selection:bg-blue-500 selection:text-white">
             <TuitionHeader currentStep={step} />
 
             <main className="max-w-5xl mx-auto w-full p-4 sm:p-6 md:p-8 flex-1 flex flex-col justify-center">
@@ -67,7 +67,7 @@ export default function TuitionPaymentGate() {
                 )}
             </main>
 
-            <footer className="border-t border-white/5 py-4 px-6 text-center text-xs text-slate-500">
+            <footer className="border-t border-slate-200/80 bg-white/60 backdrop-blur-sm py-4 px-6 text-center text-xs text-slate-500">
                 <p>© {new Date().getFullYear()} TutorDesk Class Management. All tuition payments processed via Interbank NAPAS 24/7.</p>
             </footer>
         </div>
