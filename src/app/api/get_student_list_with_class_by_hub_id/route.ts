@@ -74,7 +74,42 @@ export async function GET(req: Request) {
         `
         queryParams.push(offset, limit);
 
-        const [studentList] = await pool.query(queryGetStudentListByHubId, queryParams);
+        const [studentList]: any[] = await pool.query(queryGetStudentListByHubId, queryParams);
+
+        if (studentList.length > 0) {
+            const studentIds = studentList.map((s: any) => s.id);
+            const [contactRows]: any[] = await pool.query(
+                `SELECT 
+                    ContactId AS contact_id,
+                    StudentId AS student_id,
+                    Name AS name,
+                    ParentRole AS parent_role,
+                    ContactType AS contact_type,
+                    Contact AS contact,
+                    IsPrimary AS is_primary
+                 FROM student_parent_contact
+                 WHERE StudentId IN (?)
+                 ORDER BY IsPrimary DESC, ContactId ASC`,
+                [studentIds]
+            );
+
+            const contactMap = new Map<number, any[]>();
+            for (const c of contactRows) {
+                if (!contactMap.has(c.student_id)) {
+                    contactMap.set(c.student_id, []);
+                }
+                contactMap.get(c.student_id)!.push(c);
+            }
+
+            for (const s of studentList) {
+                const contacts = contactMap.get(s.id) || [];
+                s.parent_contacts = contacts;
+                const primaryPhone = contacts.find((c: any) => c.contact_type === 'Phone');
+                const primaryEmail = contacts.find((c: any) => c.contact_type === 'Email');
+                s.phone_number = primaryPhone?.contact || null;
+                s.email = primaryEmail?.contact || null;
+            }
+        }
 
         return NextResponse.json({ message: "Success", studentList }, { status: 200 });
     } catch (error) {

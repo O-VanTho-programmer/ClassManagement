@@ -7,9 +7,10 @@ export type PaymentStep = 'select_student' | 'select_classes' | 'scan_vietqr' | 
 
 interface TuitionHeaderProps {
     currentStep: PaymentStep;
+    hubName?: string;
 }
 
-export default function TuitionHeader({ currentStep }: TuitionHeaderProps) {
+export default function TuitionHeader({ currentStep, hubName }: TuitionHeaderProps) {
     return (
         <header className="border-b border-slate-200/80 bg-white/85 backdrop-blur-xl sticky top-0 z-30 px-6 py-4 shadow-xs">
             <div className="max-w-5xl mx-auto flex items-center justify-between">
@@ -21,7 +22,9 @@ export default function TuitionHeader({ currentStep }: TuitionHeaderProps) {
                         <span className="text-lg font-bold tracking-tight text-slate-900 flex items-center gap-1.5">
                             TutorDesk <span className="text-xs px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 font-semibold border border-blue-200">Payment Gate</span>
                         </span>
-                        <p className="text-xs text-slate-500">Official Student Tuition Checkout</p>
+                        <p className="text-xs text-slate-500">
+                            {hubName ? `Official Checkout • ${hubName}` : 'Official Student Tuition Checkout'}
+                        </p>
                     </div>
                 </div>
 

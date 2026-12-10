@@ -17,7 +17,7 @@ export interface NotificationSchema {
   subject: string;
   snippet: string;
   content: string;
-  category: 'homework' | 'class' | 'system';
+  category: 'homework' | 'class' | 'system' | 'tuition';
   type: string;
   deepLink: string | null;
   date: string;

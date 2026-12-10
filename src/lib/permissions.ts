@@ -3,51 +3,8 @@ import { getCurrentUser } from "./curentUser";
 import { NextResponse } from "next/server";
 import { checkPermissions } from "./permission/checkPermissions";
 
-/**
- * Permission codes used in the system
- */
-export const PERMISSIONS = {
-  // Class Management
-  CREATE_CLASS: "CREATE_CLASS",
-  EDIT_CLASS: "EDIT_CLASS",
-  VIEW_CLASS: "VIEW_CLASS",
-  DELETE_CLASS: "DELETE_CLASS",
-  VIEW_ALL_CLASS: "VIEW_ALL_CLASS",
-  
-  // Student Management
-  CREATE_STUDENT: "CREATE_STUDENT",
-  ADD_STUDENT_CLASS: "ADD_STUDENT_CLASS",
-  REMOVE_STUDENT_CLASS: "REMOVE_STUDENT_CLASS",
-  REMOVE_STUDENT: "REMOVE_STUDENT",
-  VIEW_STUDENT: "VIEW_STUDENT",
-  EDIT_STUDENT: "EDIT_STUDENT",
-  
-  // Attendance
-  TAKE_ATTENDANCE: "TAKE_ATTENDANCE",
-  VIEW_ATTENDANCE: "VIEW_ATTENDANCE",
-  EDIT_ATTENDANCE: "EDIT_ATTENDANCE",
-  
-  // Homework
-  CREATE_HOMEWORK: "CREATE_HOMEWORK",
-  ASSIGN_HOMEWORK: "ASSIGN_HOMEWORK",
-  EDIT_HOMEWORK: "EDIT_HOMEWORK",
-  DELETE_HOMEWORK: "DELETE_HOMEWORK",
-  VIEW_HOMEWORK: "VIEW_HOMEWORK",
-  GRADE_HOMEWORK: "GRADE_HOMEWORK",
-  SET_KEY_ANSWER_HOMEWORK: "SET_KEY_ANSWER_HOMEWORK",
-  EDIT_FACE_AUTH_HOMEWORK: "EDIT_FACE_AUTH_HOMEWORK",
-  
-  // Teacher/Member Management
-  EDIT_MEMBER: "EDIT_MEMBER",
-  VIEW_TEACHER: "VIEW_TEACHER",
-  ADD_TEACHER: "ADD_TEACHER",
-  
-  // Hub Management
-  VIEW_HUB: "VIEW_HUB",
-  MANAGE_HUB: "MANAGE_HUB",
-} as const;
-
-export type PermissionCode = typeof PERMISSIONS[keyof typeof PERMISSIONS];
+import { PERMISSIONS, type PermissionCode } from "./permissionConstants";
+export { PERMISSIONS, type PermissionCode };
 
 /**
  * Check if user is owner/master of a hub (has all permissions)

@@ -40,9 +40,20 @@ export async function GET(req: Request) {
             LIMIT 50
         `;
 
-        const [students] = await pool.query(sql, params);
+        const [students]: any = await pool.query(sql, params);
 
-        return NextResponse.json({ message: "Success", students }, { status: 200 });
+        let hubInfo: { hub_id: number; hub_name: string; description: string | null } | null = null;
+        if (hubId) {
+            const [hubRows]: any = await pool.query(
+                "SELECT HubId AS hub_id, Name AS hub_name, Description AS description FROM hub WHERE HubId = ? LIMIT 1",
+                [hubId]
+            );
+            if (hubRows.length > 0) {
+                hubInfo = hubRows[0];
+            }
+        }
+
+        return NextResponse.json({ message: "Success", students, hub: hubInfo }, { status: 200 });
     } catch (error) {
         console.error("Error fetching public students list:", error);
         return NextResponse.json({ message: "Server error fetching students" }, { status: 500 });

@@ -1,22 +1,46 @@
 import pool from "@/lib/db";
 import { dispatchNotification } from "@/lib/notifications";
+import { verifyWebhookSignature } from "@/lib/webhookSecurity";
+import { sendPaymentReceiptEmail } from "@/lib/billingEmails";
 import { NextResponse } from "next/server";
 import type { PoolConnection } from "mysql2/promise";
 
 export async function POST(req: Request) {
     let connection: PoolConnection | undefined;
     try {
-        const body = await req.json();
+        const rawBody = await req.text();
 
-        // Support various common banking webhook payload formats
+        const webhookSecret = process.env.WEBHOOK_SECRET;
+        if (webhookSecret) {
+            const verification = verifyWebhookSignature(
+                rawBody,
+                req.headers.get("x-webhook-signature"),
+                req.headers.get("x-webhook-timestamp"),
+                webhookSecret
+            );
+            if (!verification.valid) {
+                return NextResponse.json(
+                    { message: `Unauthorized: ${verification.reason}` },
+                    { status: 401 }
+                );
+            }
+        }
+
+        let body: any;
+        try {
+            body = JSON.parse(rawBody);
+        } catch {
+            return NextResponse.json({ message: "Bad Request: Invalid JSON payload" }, { status: 400 });
+        }
+
         const idempotencyKey = body.idempotency_key || body.transaction_id || body.transactionId || body.reference || body.id;
         const amount = Number(body.amount || body.transferAmount || 0);
         const description = (body.description || body.content || body.transferContent || body.orderCode || "").toString();
         const bankTransactionRef = body.bank_transaction_ref || body.bankRef || body.transaction_id || body.id || null;
 
         if (!idempotencyKey) {
-            return NextResponse.json({ 
-                message: "Bad Request: idempotency_key (or transaction_id) is required" 
+            return NextResponse.json({
+                message: "Bad Request: idempotency_key (or transaction_id) is required"
             }, { status: 400 });
         }
 
@@ -64,8 +88,8 @@ export async function POST(req: Request) {
         );
 
         if (orderRows.length === 0) {
-            return NextResponse.json({ 
-                message: `Payment order with code ${orderCode} not found.` 
+            return NextResponse.json({
+                message: `Payment order with code ${orderCode} not found.`
             }, { status: 404 });
         }
 
@@ -129,7 +153,7 @@ export async function POST(req: Request) {
 
         await connection.commit();
 
-        // 6. Trigger automated notifications to teachers & assistants for each paid class
+        // Trigger automated notifications to teachers & assistants for each paid class
         try {
             for (const item of orderItems) {
                 const formattedAmount = Number(item.Amount).toLocaleString('en-US');
@@ -157,6 +181,25 @@ export async function POST(req: Request) {
             }
         } catch (notifErr) {
             console.error("Error dispatching tuition paid notifications:", notifErr);
+        }
+
+        // Send digital receipt email to parent contacts (non-blocking)
+        try {
+            await sendPaymentReceiptEmail({
+                studentId: Number(order.StudentId),
+                hubId: Number(order.HubId),
+                orderCode,
+                paymentMethod: "VietQR Bank Transfer",
+                transactionRef: bankTransactionRef ? bankTransactionRef.toString() : null,
+                paidAt: new Date(),
+                totalAmount: amount,
+                items: orderItems.map((item: any) => ({
+                    className: item.ClassName,
+                    amount: Number(item.Amount),
+                })),
+            });
+        } catch (emailErr) {
+            console.error("Error sending VietQR receipt email:", emailErr);
         }
 
         return NextResponse.json({

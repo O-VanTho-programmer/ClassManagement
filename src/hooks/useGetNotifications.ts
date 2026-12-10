@@ -10,5 +10,7 @@ export function useGetNotifications(hubId: string) {
             return res.data;
         },
         enabled: !!hubId,
+        refetchInterval: 5000,
+        refetchOnWindowFocus: true,
     });
 }

@@ -10,8 +10,8 @@ export async function POST(req: Request) {
         const { studentId, invoiceIds } = body;
 
         if (!studentId || !Array.isArray(invoiceIds) || invoiceIds.length === 0) {
-            return NextResponse.json({ 
-                message: "Bad Request: studentId and a non-empty list of invoiceIds are required" 
+            return NextResponse.json({
+                message: "Bad Request: studentId and a non-empty list of invoiceIds are required"
             }, { status: 400 });
         }
 
@@ -46,16 +46,16 @@ export async function POST(req: Request) {
         );
 
         if (invoiceRows.length !== invoiceIds.length) {
-            return NextResponse.json({ 
-                message: "Some selected invoices could not be found or do not belong to this student." 
+            return NextResponse.json({
+                message: "Some selected invoices could not be found or do not belong to this student."
             }, { status: 400 });
         }
 
         // Check if any invoice is already paid
         const alreadyPaid = invoiceRows.filter((inv: any) => inv.IsPaid === 1);
         if (alreadyPaid.length > 0) {
-            return NextResponse.json({ 
-                message: "One or more of the selected invoices have already been paid." 
+            return NextResponse.json({
+                message: "One or more of the selected invoices have already been paid."
             }, { status: 400 });
         }
 

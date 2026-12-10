@@ -1,4 +1,5 @@
 import pool from "@/lib/db";
+import { signWebhookPayload } from "@/lib/webhookSecurity";
 import { generateId } from "@/utils/generateId";
 import { NextResponse } from "next/server";
 
@@ -39,15 +40,23 @@ export async function POST(req: Request) {
             bank: "MBBank"
         };
 
-        // 3. Post to the webhook handler endpoint
+        // 3. Post to the webhook handler endpoint with HMAC signature
         const host = req.headers.get("host") || "localhost:3000";
         const protocol = host.startsWith("localhost") ? "http" : "https";
         const webhookUrl = `${protocol}://${host}/api/webhooks/banking`;
 
+        const rawPayload = JSON.stringify(simulatedPayload);
+        const headers: Record<string, string> = { "Content-Type": "application/json" };
+        if (process.env.WEBHOOK_SECRET) {
+            const { signature, timestamp } = signWebhookPayload(rawPayload, process.env.WEBHOOK_SECRET);
+            headers["x-webhook-signature"] = signature;
+            headers["x-webhook-timestamp"] = timestamp;
+        }
+
         const webhookResponse = await fetch(webhookUrl, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(simulatedPayload)
+            headers,
+            body: rawPayload
         });
 
         const webhookResult = await webhookResponse.json();

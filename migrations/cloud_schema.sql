@@ -1,32 +1,14 @@
--- MySQL dump 10.13  Distrib 8.0.38, for Win64 (x86_64)
---
--- Host: 127.0.0.1    Database: class_management
--- ------------------------------------------------------
--- Server version	8.0.38
+-- ClassHub / TutorDesk Cloud MySQL Schema
+-- Compatible with MySQL 8.0, TiDB Cloud Serverless, and Aiven MySQL
 
-/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
-/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
-/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
-/*!50503 SET NAMES utf8 */;
-/*!40103 SET @OLD_TIME_ZONE=@@TIME_ZONE */;
-/*!40103 SET TIME_ZONE='+00:00' */;
-/*!40014 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0 */;
-/*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
-/*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
-/*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
+SET FOREIGN_KEY_CHECKS = 0;
 
---
--- Table structure for table `class`
---
-
-DROP TABLE IF EXISTS `class`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `class` (
+-- Table: class
+CREATE TABLE IF NOT EXISTS `class` (
   `ClassId` int NOT NULL AUTO_INCREMENT,
   `Name` varchar(45) NOT NULL,
   `StartDate` date NOT NULL,
-  `EndDate` date NOT NULL,
+  `EndDate` date DEFAULT NULL,
   `TeacherUserId` int NOT NULL,
   `AssistantUserId` int DEFAULT NULL,
   `Status` enum('Active','Finished') NOT NULL DEFAULT 'Active',
@@ -43,32 +25,18 @@ CREATE TABLE `class` (
   CONSTRAINT `fk_class_assistant` FOREIGN KEY (`AssistantUserId`) REFERENCES `user` (`UserId`),
   CONSTRAINT `fk_class_hub` FOREIGN KEY (`HubId`) REFERENCES `hub` (`HubId`),
   CONSTRAINT `fk_class_teacher` FOREIGN KEY (`TeacherUserId`) REFERENCES `user` (`UserId`)
-) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
+) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
---
--- Table structure for table `class_grade_weight`
---
-
-DROP TABLE IF EXISTS `class_grade_weight`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `class_grade_weight` (
+-- Table: class_grade_weight
+CREATE TABLE IF NOT EXISTS `class_grade_weight` (
   `ClassId` int NOT NULL,
   `Category` varchar(50) NOT NULL,
   `Weight` decimal(5,2) NOT NULL,
   PRIMARY KEY (`ClassId`,`Category`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `class_homework`
---
-
-DROP TABLE IF EXISTS `class_homework`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `class_homework` (
+-- Table: class_homework
+CREATE TABLE IF NOT EXISTS `class_homework` (
   `ClassHomeworkId` int NOT NULL AUTO_INCREMENT,
   `ClassId` int NOT NULL,
   `HomeworkId` int NOT NULL,
@@ -84,16 +52,9 @@ CREATE TABLE `class_homework` (
   CONSTRAINT `fk_homeworkclass_class` FOREIGN KEY (`ClassId`) REFERENCES `class` (`ClassId`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_homeworkclass_homework` FOREIGN KEY (`HomeworkId`) REFERENCES `homework` (`HomeworkId`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=21 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `class_student`
---
-
-DROP TABLE IF EXISTS `class_student`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `class_student` (
+-- Table: class_student
+CREATE TABLE IF NOT EXISTS `class_student` (
   `ClassStudentId` int NOT NULL AUTO_INCREMENT,
   `ClassId` int NOT NULL,
   `StudentId` int NOT NULL,
@@ -104,17 +65,10 @@ CREATE TABLE `class_student` (
   KEY `fk_class_student_idx` (`StudentId`),
   CONSTRAINT `fk_class` FOREIGN KEY (`ClassId`) REFERENCES `class` (`ClassId`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_class_student` FOREIGN KEY (`StudentId`) REFERENCES `student` (`StudentId`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=40 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
+) ENGINE=InnoDB AUTO_INCREMENT=64 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
---
--- Table structure for table `homework`
---
-
-DROP TABLE IF EXISTS `homework`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `homework` (
+-- Table: homework
+CREATE TABLE IF NOT EXISTS `homework` (
   `HomeworkId` int NOT NULL AUTO_INCREMENT,
   `HubId` int NOT NULL,
   `Title` varchar(255) DEFAULT NULL,
@@ -129,33 +83,19 @@ CREATE TABLE `homework` (
   CONSTRAINT `fk_homework_createdbyuser` FOREIGN KEY (`CreatedByUserId`) REFERENCES `user` (`UserId`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_homework_hub` FOREIGN KEY (`HubId`) REFERENCES `hub` (`HubId`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `hub`
---
-
-DROP TABLE IF EXISTS `hub`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `hub` (
+-- Table: hub
+CREATE TABLE IF NOT EXISTS `hub` (
   `HubId` int NOT NULL AUTO_INCREMENT,
   `Name` varchar(45) NOT NULL,
   `Description` varchar(45) DEFAULT NULL,
   `IsDeleted` tinyint DEFAULT '0',
   PRIMARY KEY (`HubId`),
   UNIQUE KEY `Name_UNIQUE` (`Name`)
-) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
+) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
---
--- Table structure for table `hub_permissions`
---
-
-DROP TABLE IF EXISTS `hub_permissions`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `hub_permissions` (
+-- Table: hub_permissions
+CREATE TABLE IF NOT EXISTS `hub_permissions` (
   `HubRoleId` int NOT NULL,
   `PermissionId` int NOT NULL,
   PRIMARY KEY (`HubRoleId`,`PermissionId`),
@@ -164,16 +104,9 @@ CREATE TABLE `hub_permissions` (
   CONSTRAINT `fk_hubpermissions_hubrole` FOREIGN KEY (`HubRoleId`) REFERENCES `hub_role` (`HubRoleId`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_hubpermissions_permissions` FOREIGN KEY (`PermissionId`) REFERENCES `permissions` (`PermissionId`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `hub_role`
---
-
-DROP TABLE IF EXISTS `hub_role`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `hub_role` (
+-- Table: hub_role
+CREATE TABLE IF NOT EXISTS `hub_role` (
   `HubRoleId` int NOT NULL AUTO_INCREMENT,
   `HubId` int NOT NULL,
   `UserId` int NOT NULL,
@@ -184,17 +117,10 @@ CREATE TABLE `hub_role` (
   KEY `fk_hub_teacher_idx` (`UserId`),
   CONSTRAINT `fk_hub` FOREIGN KEY (`HubId`) REFERENCES `hub` (`HubId`),
   CONSTRAINT `fk_hub_teacher` FOREIGN KEY (`UserId`) REFERENCES `user` (`UserId`)
-) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
+) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
---
--- Table structure for table `invoice`
---
-
-DROP TABLE IF EXISTS `invoice`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `invoice` (
+-- Table: invoice
+CREATE TABLE IF NOT EXISTS `invoice` (
   `InvoiceId` int NOT NULL AUTO_INCREMENT,
   `ClassId` int DEFAULT NULL,
   `StudentId` int NOT NULL,
@@ -209,27 +135,20 @@ CREATE TABLE `invoice` (
   KEY `fk_invoice_student` (`StudentId`),
   CONSTRAINT `fk_invoice_class` FOREIGN KEY (`ClassId`) REFERENCES `class` (`ClassId`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_invoice_student` FOREIGN KEY (`StudentId`) REFERENCES `student` (`StudentId`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
+) ENGINE=InnoDB AUTO_INCREMENT=42 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
---
--- Table structure for table `notification`
---
-
-DROP TABLE IF EXISTS `notification`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `notification` (
+-- Table: notification
+CREATE TABLE IF NOT EXISTS `notification` (
   `NotificationId` int NOT NULL AUTO_INCREMENT,
   `HubId` int NOT NULL,
   `ClassId` int DEFAULT NULL,
   `SenderUserId` int DEFAULT NULL,
-  `Title` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `Snippet` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `Content` text COLLATE utf8mb4_unicode_ci NOT NULL,
-  `Category` enum('homework','class','system') COLLATE utf8mb4_unicode_ci NOT NULL,
-  `Type` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `DeepLink` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `Title` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `Snippet` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `Content` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `Category` enum('homework','class','system') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `Type` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `DeepLink` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `CreatedDate` datetime DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`NotificationId`),
   KEY `HubId` (`HubId`),
@@ -238,17 +157,10 @@ CREATE TABLE `notification` (
   CONSTRAINT `notification_ibfk_1` FOREIGN KEY (`HubId`) REFERENCES `hub` (`HubId`) ON DELETE CASCADE,
   CONSTRAINT `notification_ibfk_2` FOREIGN KEY (`ClassId`) REFERENCES `class` (`ClassId`) ON DELETE CASCADE,
   CONSTRAINT `notification_ibfk_3` FOREIGN KEY (`SenderUserId`) REFERENCES `user` (`UserId`) ON DELETE SET NULL
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
+) ENGINE=InnoDB AUTO_INCREMENT=15 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Table structure for table `notification_recipient`
---
-
-DROP TABLE IF EXISTS `notification_recipient`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `notification_recipient` (
+-- Table: notification_recipient
+CREATE TABLE IF NOT EXISTS `notification_recipient` (
   `NotificationRecipientId` int NOT NULL AUTO_INCREMENT,
   `NotificationId` int NOT NULL,
   `RecipientUserId` int NOT NULL,
@@ -263,33 +175,50 @@ CREATE TABLE `notification_recipient` (
   KEY `NotificationId` (`NotificationId`),
   CONSTRAINT `notification_recipient_ibfk_1` FOREIGN KEY (`NotificationId`) REFERENCES `notification` (`NotificationId`) ON DELETE CASCADE,
   CONSTRAINT `notification_recipient_ibfk_2` FOREIGN KEY (`RecipientUserId`) REFERENCES `user` (`UserId`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
+) ENGINE=InnoDB AUTO_INCREMENT=35 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Table structure for table `permissions`
---
+-- Table: payment_order
+CREATE TABLE IF NOT EXISTS `payment_order` (
+  `PaymentOrderId` int NOT NULL AUTO_INCREMENT,
+  `OrderCode` varchar(32) NOT NULL,
+  `StudentId` int NOT NULL,
+  `HubId` int NOT NULL,
+  `TotalAmount` decimal(15,0) NOT NULL,
+  `Status` enum('Pending','Completed','Failed','Cancelled') NOT NULL DEFAULT 'Pending',
+  `CreatedDate` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `UpdatedDate` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`PaymentOrderId`),
+  UNIQUE KEY `uniq_order_code` (`OrderCode`),
+  KEY `fk_payment_order_student_idx` (`StudentId`),
+  KEY `fk_payment_order_hub_idx` (`HubId`),
+  CONSTRAINT `fk_payment_order_hub` FOREIGN KEY (`HubId`) REFERENCES `hub` (`HubId`) ON DELETE CASCADE,
+  CONSTRAINT `fk_payment_order_student` FOREIGN KEY (`StudentId`) REFERENCES `student` (`StudentId`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=15 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
-DROP TABLE IF EXISTS `permissions`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `permissions` (
+-- Table: payment_order_item
+CREATE TABLE IF NOT EXISTS `payment_order_item` (
+  `PaymentOrderItemId` int NOT NULL AUTO_INCREMENT,
+  `PaymentOrderId` int NOT NULL,
+  `InvoiceId` int NOT NULL,
+  `Amount` decimal(15,0) NOT NULL,
+  PRIMARY KEY (`PaymentOrderItemId`),
+  KEY `fk_order_item_order_idx` (`PaymentOrderId`),
+  KEY `fk_order_item_invoice_idx` (`InvoiceId`),
+  CONSTRAINT `fk_order_item_invoice` FOREIGN KEY (`InvoiceId`) REFERENCES `invoice` (`InvoiceId`) ON DELETE CASCADE,
+  CONSTRAINT `fk_order_item_order` FOREIGN KEY (`PaymentOrderId`) REFERENCES `payment_order` (`PaymentOrderId`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=20 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- Table: permissions
+CREATE TABLE IF NOT EXISTS `permissions` (
   `PermissionId` int NOT NULL AUTO_INCREMENT,
   `Code` varchar(45) NOT NULL,
   `Description` text,
   PRIMARY KEY (`PermissionId`),
   UNIQUE KEY `Code_UNIQUE` (`Code`)
-) ENGINE=InnoDB AUTO_INCREMENT=22 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
+) ENGINE=InnoDB AUTO_INCREMENT=50 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
---
--- Table structure for table `record_attendance`
---
-
-DROP TABLE IF EXISTS `record_attendance`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `record_attendance` (
+-- Table: record_attendance
+CREATE TABLE IF NOT EXISTS `record_attendance` (
   `RecordAttendanceId` int NOT NULL AUTO_INCREMENT,
   `Present` enum('Present','Absent','Excused','Late','Unchecked') NOT NULL,
   `Score` int DEFAULT NULL,
@@ -307,16 +236,9 @@ CREATE TABLE `record_attendance` (
   CONSTRAINT `fk_record_class` FOREIGN KEY (`ClassId`) REFERENCES `class` (`ClassId`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_record_student` FOREIGN KEY (`StudentId`) REFERENCES `student` (`StudentId`) ON UPDATE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=27 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `schedule`
---
-
-DROP TABLE IF EXISTS `schedule`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `schedule` (
+-- Table: schedule
+CREATE TABLE IF NOT EXISTS `schedule` (
   `ScheduleId` int NOT NULL AUTO_INCREMENT,
   `DaysOfWeek` enum('Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday') NOT NULL,
   `StartTime` time NOT NULL,
@@ -325,17 +247,10 @@ CREATE TABLE `schedule` (
   PRIMARY KEY (`ScheduleId`),
   KEY `fk_class_schedule_idx` (`ClassId`),
   CONSTRAINT `fk_class_schedule` FOREIGN KEY (`ClassId`) REFERENCES `class` (`ClassId`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=15 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
+) ENGINE=InnoDB AUTO_INCREMENT=21 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
---
--- Table structure for table `student`
---
-
-DROP TABLE IF EXISTS `student`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `student` (
+-- Table: student
+CREATE TABLE IF NOT EXISTS `student` (
   `StudentId` int NOT NULL AUTO_INCREMENT,
   `Name` varchar(45) NOT NULL,
   `DateOfBirth` date DEFAULT NULL,
@@ -347,17 +262,10 @@ CREATE TABLE `student` (
   `FaceImagePublicId` text,
   PRIMARY KEY (`StudentId`),
   KEY `fk_student_hub_idx` (`HubId`)
-) ENGINE=InnoDB AUTO_INCREMENT=20 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
+) ENGINE=InnoDB AUTO_INCREMENT=34 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
---
--- Table structure for table `student_homework`
---
-
-DROP TABLE IF EXISTS `student_homework`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `student_homework` (
+-- Table: student_homework
+CREATE TABLE IF NOT EXISTS `student_homework` (
   `StudentHomeworkId` int NOT NULL AUTO_INCREMENT,
   `ClassHomeworkId` int NOT NULL,
   `StudentId` int NOT NULL,
@@ -379,16 +287,9 @@ CREATE TABLE `student_homework` (
   CONSTRAINT `fk_studenthomework_classhomework` FOREIGN KEY (`ClassHomeworkId`) REFERENCES `class_homework` (`ClassHomeworkId`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_studenthomework_student` FOREIGN KEY (`StudentId`) REFERENCES `student` (`StudentId`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=99 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `student_homework_question`
---
-
-DROP TABLE IF EXISTS `student_homework_question`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `student_homework_question` (
+-- Table: student_homework_question
+CREATE TABLE IF NOT EXISTS `student_homework_question` (
   `StudentHomeworkQuestionId` int NOT NULL AUTO_INCREMENT,
   `StudentHomeworkId` int NOT NULL,
   `QuestionNumber` int DEFAULT NULL,
@@ -400,80 +301,61 @@ CREATE TABLE `student_homework_question` (
   KEY `fk_question_studenthomework_idx` (`StudentHomeworkId`),
   CONSTRAINT `fk_question_studenthomework` FOREIGN KEY (`StudentHomeworkId`) REFERENCES `student_homework` (`StudentHomeworkId`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=755 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
 
---
--- Table structure for table `user`
---
-
-DROP TABLE IF EXISTS `user`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `user` (
-  `UserId` int NOT NULL AUTO_INCREMENT,
-  `Name` varchar(45) NOT NULL,
-  `Email` varchar(255) NOT NULL,
-  `HashedPassword` text NOT NULL,
-  `Address` text,
-  `Phone` varchar(10) DEFAULT NULL,
-  `IsAdmin` tinyint NOT NULL DEFAULT '0',
-  `Role` enum('Teacher','Student','Admin') DEFAULT NULL,
-  PRIMARY KEY (`UserId`),
-  UNIQUE KEY `Email_UNIQUE` (`Email`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
---
--- Table structure for table `payment_order`
---
-
-DROP TABLE IF EXISTS `payment_order`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `payment_order` (
-  `PaymentOrderId` int NOT NULL AUTO_INCREMENT,
-  `OrderCode` varchar(32) NOT NULL,
+-- Table: student_parent_contact
+CREATE TABLE IF NOT EXISTS `student_parent_contact` (
+  `ContactId` int NOT NULL AUTO_INCREMENT,
   `StudentId` int NOT NULL,
-  `HubId` int NOT NULL,
-  `TotalAmount` decimal(15,0) NOT NULL,
-  `Status` enum('Pending','Completed','Failed','Cancelled') NOT NULL DEFAULT 'Pending',
+  `Name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `ParentRole` enum('Father','Mother','Guardian','Other') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Guardian',
+  `ContactType` enum('Phone','Email') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `Contact` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `IsPrimary` tinyint(1) NOT NULL DEFAULT '0',
   `CreatedDate` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `UpdatedDate` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`PaymentOrderId`),
-  UNIQUE KEY `uniq_order_code` (`OrderCode`),
-  KEY `fk_payment_order_student_idx` (`StudentId`),
-  KEY `fk_payment_order_hub_idx` (`HubId`),
-  CONSTRAINT `fk_payment_order_student` FOREIGN KEY (`StudentId`) REFERENCES `student` (`StudentId`) ON DELETE CASCADE,
-  CONSTRAINT `fk_payment_order_hub` FOREIGN KEY (`HubId`) REFERENCES `hub` (`HubId`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
+  PRIMARY KEY (`ContactId`),
+  KEY `idx_spc_student` (`StudentId`),
+  KEY `idx_spc_student_type` (`StudentId`,`ContactType`),
+  CONSTRAINT `fk_spc_student` FOREIGN KEY (`StudentId`) REFERENCES `student` (`StudentId`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=31 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Table structure for table `payment_order_item`
---
+-- Table: teacher_leave_request
+CREATE TABLE IF NOT EXISTS `teacher_leave_request` (
+  `LeaveRequestId` int NOT NULL AUTO_INCREMENT,
+  `HubId` int NOT NULL,
+  `ClassId` int NOT NULL,
+  `TeacherUserId` int NOT NULL,
+  `LeaveDate` date NOT NULL,
+  `DayOfWeek` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `StartTime` time NOT NULL,
+  `EndTime` time NOT NULL,
+  `Reason` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `CompensationType` enum('ExtendCycle','MakeupSession') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ExtendCycle',
+  `ProposedMakeupDate` date DEFAULT NULL,
+  `ProposedMakeupStartTime` time DEFAULT NULL,
+  `ProposedMakeupEndTime` time DEFAULT NULL,
+  `AffectedCycleNumber` int DEFAULT NULL,
+  `ExtendedDays` int NOT NULL DEFAULT '0',
+  `Status` enum('Pending','Approved','Rejected') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Pending',
+  `ReviewedByUserId` int DEFAULT NULL,
+  `ReviewNote` text COLLATE utf8mb4_unicode_ci,
+  `ReviewedAt` datetime DEFAULT NULL,
+  `CreatedDate` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `UpdatedDate` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`LeaveRequestId`),
+  KEY `idx_tlr_hub_status` (`HubId`,`Status`),
+  KEY `idx_tlr_teacher` (`TeacherUserId`),
+  KEY `idx_tlr_class_status` (`ClassId`,`Status`),
+  KEY `idx_tlr_hub_date` (`HubId`,`LeaveDate`),
+  KEY `fk_tlr_reviewer` (`ReviewedByUserId`),
+  CONSTRAINT `fk_tlr_class` FOREIGN KEY (`ClassId`) REFERENCES `class` (`ClassId`) ON DELETE CASCADE,
+  CONSTRAINT `fk_tlr_hub` FOREIGN KEY (`HubId`) REFERENCES `hub` (`HubId`) ON DELETE CASCADE,
+  CONSTRAINT `fk_tlr_reviewer` FOREIGN KEY (`ReviewedByUserId`) REFERENCES `user` (`UserId`) ON DELETE SET NULL,
+  CONSTRAINT `fk_tlr_teacher` FOREIGN KEY (`TeacherUserId`) REFERENCES `user` (`UserId`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-DROP TABLE IF EXISTS `payment_order_item`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `payment_order_item` (
-  `PaymentOrderItemId` int NOT NULL AUTO_INCREMENT,
-  `PaymentOrderId` int NOT NULL,
-  `InvoiceId` int NOT NULL,
-  `Amount` decimal(15,0) NOT NULL,
-  PRIMARY KEY (`PaymentOrderItemId`),
-  KEY `fk_order_item_order_idx` (`PaymentOrderId`),
-  KEY `fk_order_item_invoice_idx` (`InvoiceId`),
-  CONSTRAINT `fk_order_item_order` FOREIGN KEY (`PaymentOrderId`) REFERENCES `payment_order` (`PaymentOrderId`) ON DELETE CASCADE,
-  CONSTRAINT `fk_order_item_invoice` FOREIGN KEY (`InvoiceId`) REFERENCES `invoice` (`InvoiceId`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Table structure for table `tuition_transaction`
---
-
-DROP TABLE IF EXISTS `tuition_transaction`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `tuition_transaction` (
+-- Table: tuition_transaction
+CREATE TABLE IF NOT EXISTS `tuition_transaction` (
   `TransactionId` int NOT NULL AUTO_INCREMENT,
   `IdempotencyKey` varchar(128) NOT NULL,
   `PaymentOrderId` int NOT NULL,
@@ -489,20 +371,55 @@ CREATE TABLE `tuition_transaction` (
   UNIQUE KEY `uniq_tx_idempotency` (`IdempotencyKey`),
   KEY `idx_tx_hub_date` (`HubId`,`PaidAt`),
   KEY `idx_tx_student` (`StudentId`),
+  KEY `fk_tx_order` (`PaymentOrderId`),
   CONSTRAINT `fk_tx_hub` FOREIGN KEY (`HubId`) REFERENCES `hub` (`HubId`) ON DELETE CASCADE,
   CONSTRAINT `fk_tx_order` FOREIGN KEY (`PaymentOrderId`) REFERENCES `payment_order` (`PaymentOrderId`) ON DELETE CASCADE,
   CONSTRAINT `fk_tx_student` FOREIGN KEY (`StudentId`) REFERENCES `student` (`StudentId`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
+) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
-/*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
+-- Table: user
+CREATE TABLE IF NOT EXISTS `user` (
+  `UserId` int NOT NULL AUTO_INCREMENT,
+  `Name` varchar(45) NOT NULL,
+  `Email` varchar(255) NOT NULL,
+  `HashedPassword` text NOT NULL,
+  `Address` text,
+  `Phone` varchar(10) DEFAULT NULL,
+  `IsAdmin` tinyint NOT NULL DEFAULT '0',
+  `Role` enum('Teacher','Student','Admin') DEFAULT NULL,
+  PRIMARY KEY (`UserId`),
+  UNIQUE KEY `Email_UNIQUE` (`Email`)
+) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
-/*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
-/*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;
-/*!40014 SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS */;
-/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
-/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
-/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
-/*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
+-- Seed system permissions
+INSERT IGNORE INTO `permissions` (`PermissionId`, `Code`, `Description`) VALUES
+(22, 'CREATE_CLASS', 'Create new classes'),
+(23, 'EDIT_CLASS', 'Edit existing classes'),
+(24, 'VIEW_CLASS', 'View classes'),
+(25, 'DELETE_CLASS', 'Delete classes'),
+(26, 'VIEW_ALL_CLASS', 'View all classes in hub'),
+(27, 'CREATE_STUDENT', 'Create new students in hub'),
+(28, 'ADD_STUDENT_CLASS', 'Add students to classes'),
+(29, 'REMOVE_STUDENT_CLASS', 'Remove students from classes'),
+(30, 'REMOVE_STUDENT', 'Remove students from hub'),
+(31, 'VIEW_STUDENT', 'View student information'),
+(32, 'EDIT_STUDENT', 'Edit student information'),
+(33, 'TAKE_ATTENDANCE', 'Record attendance'),
+(34, 'VIEW_ATTENDANCE', 'View attendance records'),
+(35, 'EDIT_ATTENDANCE', 'Edit attendance records'),
+(36, 'CREATE_HOMEWORK', 'Create homework assignments'),
+(37, 'ASSIGN_HOMEWORK', 'Assign homework to classes'),
+(38, 'EDIT_HOMEWORK', 'Edit homework assignments'),
+(39, 'DELETE_HOMEWORK', 'Delete homework assignments'),
+(40, 'VIEW_HOMEWORK', 'View homework assignments'),
+(41, 'GRADE_HOMEWORK', 'Grade student homework submissions'),
+(42, 'SET_KEY_ANSWER_HOMEWORK', 'Set answer keys for homework'),
+(43, 'EDIT_FACE_AUTH_HOMEWORK', 'Toggle face authentication on homework'),
+(44, 'EDIT_MEMBER', 'Edit teacher permissions and roles'),
+(45, 'VIEW_TEACHER', 'View teacher information'),
+(46, 'ADD_TEACHER', 'Add teachers to hub'),
+(47, 'VIEW_HUB', 'Basic access to hub'),
+(48, 'MANAGE_HUB', 'Full hub management'),
+(49, 'TUITION_MANAGEMENT', 'Manage tuition fee and process cash/offline transfers (Cashier)');
 
--- Dump completed on 2026-07-27  8:35:03
+SET FOREIGN_KEY_CHECKS = 1;

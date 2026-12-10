@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import SideNavigation from "../SideNavigation/SideNavigation"
-import { MenuIcon, BellElectricIcon, CalendarClock, CalendarDays, GraduationCapIcon, BookPlusIcon, HatGlasses, BookCopy, LucideUsers, BookMarkedIcon, Bell } from "lucide-react";
+import { MenuIcon, BellElectricIcon, CalendarClock, CalendarDays, GraduationCapIcon, BookPlusIcon, HatGlasses, BookCopy, LucideUsers, BookMarkedIcon, Bell, CreditCard, QrCode, Banknote, FileText } from "lucide-react";
 import HeaderDashboard from "../HeaderDashboard/HeaderDashboard";
 import { usePathname } from "next/navigation";
 
@@ -29,7 +29,16 @@ export default function LayoutDashboardHub({ children }: { children: React.React
                 { name: 'Class Schedule', icon: CalendarClock, href: '/class_schedule' },
                 { name: 'Class Period', icon: BellElectricIcon, href: '/time_table' },
             ]
-        }, {
+        },
+        {
+            title: 'Tuition & Billing',
+            items: [
+                { name: 'Tuition Overview', icon: CreditCard, href: '/tuition' },
+                { name: 'Cashier Counter', icon: Banknote, href: '/cashier' },
+                { name: 'Public Tuition Gate', icon: QrCode, href: '/public/tuition', isPublic: true, targetBlank: true },
+            ]
+        },
+        {
             title: 'Notifications',
             items: [
                 { name: 'Notifications', icon: Bell, href: '/notifications' },
@@ -41,6 +50,7 @@ export default function LayoutDashboardHub({ children }: { children: React.React
                 { name: 'Teacher', icon: HatGlasses, href: '/teacher' },
                 { name: 'Classes', icon: BookCopy, href: '/class_management' },
                 { name: 'Students', icon: LucideUsers, href: '/students_management' },
+                { name: 'Request Form', icon: FileText, href: '/request_form' },
             ]
         },
     ];

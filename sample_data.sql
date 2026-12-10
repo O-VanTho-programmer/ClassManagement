@@ -1,0 +1,117 @@
+-- MySQL dump 10.13  Distrib 8.0.46, for Win64 (x86_64)
+--
+-- Host: localhost    Database: class_management
+-- ------------------------------------------------------
+-- Server version	8.0.46
+
+/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
+/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
+/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
+/*!50503 SET NAMES utf8mb4 */;
+/*!40103 SET @OLD_TIME_ZONE=@@TIME_ZONE */;
+/*!40103 SET TIME_ZONE='+00:00' */;
+/*!40014 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0 */;
+/*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
+/*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
+/*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
+
+--
+-- Dumping data for table `user`
+--
+
+LOCK TABLES `user` WRITE;
+/*!40000 ALTER TABLE `user` DISABLE KEYS */;
+INSERT INTO `user` VALUES (5,'Dr. Alex Rivers','owner@tutordesk.edu','$2b$10$XlPO2Eyu8XTLNI.csm.oLOW5aGp1sfX7zf8XhSOXEDtbiN/VdQmxy','District 1, Ho Chi Minh City','0901234567',0,'Teacher'),(6,'Sarah Jenkins','teacher@tutordesk.edu','$2b$10$XlPO2Eyu8XTLNI.csm.oLOW5aGp1sfX7zf8XhSOXEDtbiN/VdQmxy','District 3, Ho Chi Minh City','0912345678',0,'Teacher'),(7,'David Miller','ta@tutordesk.edu','$2b$10$XlPO2Eyu8XTLNI.csm.oLOW5aGp1sfX7zf8XhSOXEDtbiN/VdQmxy','District 7, Ho Chi Minh City','0923456789',0,'Teacher');
+/*!40000 ALTER TABLE `user` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Dumping data for table `hub`
+--
+
+LOCK TABLES `hub` WRITE;
+/*!40000 ALTER TABLE `hub` DISABLE KEYS */;
+INSERT INTO `hub` VALUES (10,'TutorDesk Elite Academy','STEM & Language Learning Center',0);
+/*!40000 ALTER TABLE `hub` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Dumping data for table `hub_role`
+--
+
+LOCK TABLES `hub_role` WRITE;
+/*!40000 ALTER TABLE `hub_role` DISABLE KEYS */;
+INSERT INTO `hub_role` VALUES (7,10,5,'Owner',1),(8,10,6,'Teacher',0),(9,10,7,'Assistant',0);
+/*!40000 ALTER TABLE `hub_role` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Dumping data for table `hub_permissions`
+--
+
+LOCK TABLES `hub_permissions` WRITE;
+/*!40000 ALTER TABLE `hub_permissions` DISABLE KEYS */;
+INSERT INTO `hub_permissions` VALUES (7,22),(7,23),(7,24),(7,25),(7,26),(7,27),(7,28),(7,29),(7,30),(7,31),(7,32),(7,33),(7,34),(7,35),(7,36),(7,37),(7,38),(7,39),(7,40),(7,41),(7,42),(7,43),(7,44),(7,45),(7,46),(7,47),(7,48),(8,22),(8,23),(8,24),(8,26),(8,27),(8,28),(8,29),(8,31),(8,32),(8,33),(8,34),(8,35),(8,36),(8,37),(8,38),(8,39),(8,40),(8,41),(8,42),(8,43),(8,45),(8,47),(9,24),(9,26),(9,31),(9,33),(9,34),(9,35),(9,40),(9,41),(9,45),(9,47);
+/*!40000 ALTER TABLE `hub_permissions` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Dumping data for table `class`
+--
+
+LOCK TABLES `class` WRITE;
+/*!40000 ALTER TABLE `class` DISABLE KEYS */;
+INSERT INTO `class` VALUES (7,'Advanced Calculus & Linear Algebra','2026-09-01','2026-12-31',6,7,'Active','Room 301 - Central Branch',1500000,'Monthly','Mathematics',10,1),(8,'IELTS Academic Comprehensive 7.5+','2026-09-15','2027-01-15',6,7,'Active','Room 204 - Central Branch',2200000,'Monthly','English',10,1),(9,'PHY-301: Physics & Applied Mechanics','2026-09-01','2026-12-31',6,7,'Active','Room 102 - Science Wing',1800000,'Monthly','Physics',10,1);
+/*!40000 ALTER TABLE `class` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Dumping data for table `schedule`
+--
+
+LOCK TABLES `schedule` WRITE;
+/*!40000 ALTER TABLE `schedule` DISABLE KEYS */;
+INSERT INTO `schedule` VALUES (15,'Monday','18:00:00','19:30:00',7),(16,'Wednesday','18:00:00','19:30:00',7),(17,'Tuesday','19:00:00','20:30:00',8),(18,'Thursday','19:00:00','20:30:00',8),(19,'Friday','17:30:00','19:00:00',9),(20,'Saturday','17:30:00','19:00:00',9);
+/*!40000 ALTER TABLE `schedule` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Dumping data for table `student`
+--
+
+LOCK TABLES `student` WRITE;
+/*!40000 ALTER TABLE `student` DISABLE KEYS */;
+INSERT INTO `student` VALUES (20,'Nguyen Van An','2008-03-15','2026-09-01','Studying',10,NULL,NULL,NULL),(21,'Tran Thi Bich','2008-07-22','2026-09-01','Studying',10,NULL,NULL,NULL),(22,'Le Hoang Cuong','2007-11-10','2026-09-01','Studying',10,NULL,NULL,NULL),(23,'Pham Minh Duc','2008-01-25','2026-09-01','Studying',10,NULL,NULL,NULL),(24,'Hoang Thuy Duong','2008-05-18','2026-09-01','Studying',10,NULL,NULL,NULL),(25,'Vu Gia Huy','2007-09-30','2026-09-01','Studying',10,NULL,NULL,NULL),(26,'Dang Mai Khanh','2008-12-05','2026-09-01','Studying',10,NULL,NULL,NULL),(27,'Bui Quang Minh','2007-04-12','2026-09-01','Studying',10,NULL,NULL,NULL),(28,'Doan Phuong Nam','2008-08-08','2026-09-01','Studying',10,NULL,NULL,NULL),(29,'Ngo Bao Ngoc','2008-02-14','2026-09-01','Studying',10,NULL,NULL,NULL),(30,'Phan Duc Phuc','2007-06-20','2026-09-01','Studying',10,NULL,NULL,NULL),(31,'Duong Thao Quynh','2008-10-03','2026-09-01','Studying',10,NULL,NULL,NULL),(32,'Ly Thanh Son','2007-12-19','2026-09-01','Studying',10,NULL,NULL,NULL),(33,'Vo Tuyet Trinh','2008-04-28','2026-09-01','Studying',10,NULL,NULL,NULL);
+/*!40000 ALTER TABLE `student` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Dumping data for table `class_student`
+--
+
+LOCK TABLES `class_student` WRITE;
+/*!40000 ALTER TABLE `class_student` DISABLE KEYS */;
+INSERT INTO `class_student` VALUES (40,7,20,'2026-09-01'),(41,7,21,'2026-09-01'),(42,7,22,'2026-09-01'),(43,7,23,'2026-09-01'),(44,7,24,'2026-09-01'),(45,7,25,'2026-09-01'),(46,7,26,'2026-09-01'),(47,7,27,'2026-09-01'),(48,7,28,'2026-09-01'),(49,7,29,'2026-09-01'),(50,8,20,'2026-09-15'),(51,8,21,'2026-09-15'),(52,8,22,'2026-09-15'),(53,8,23,'2026-09-15'),(54,8,24,'2026-09-15'),(55,8,30,'2026-09-15'),(56,8,31,'2026-09-15'),(57,8,32,'2026-09-15'),(58,8,33,'2026-09-15'),(59,9,20,'2026-09-01'),(60,9,21,'2026-09-01'),(61,9,22,'2026-09-01'),(62,9,23,'2026-09-01'),(63,9,24,'2026-09-01');
+/*!40000 ALTER TABLE `class_student` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Dumping data for table `invoice`
+--
+
+LOCK TABLES `invoice` WRITE;
+/*!40000 ALTER TABLE `invoice` DISABLE KEYS */;
+INSERT INTO `invoice` VALUES (13,7,20,1,1,1500000,'2026-09-15','2026-10-09 11:50:27','2026-10-09 11:50:27'),(14,7,21,0,1,1500000,'2026-09-15','2026-10-09 11:50:27','2026-10-09 11:50:27'),(15,7,22,1,1,1500000,'2026-09-15','2026-10-09 11:50:27','2026-10-09 16:43:59'),(16,7,23,1,1,1500000,'2026-09-15','2026-10-09 11:50:27','2026-10-09 11:50:27'),(17,7,24,0,1,1500000,'2026-09-15','2026-10-09 11:50:27','2026-10-09 11:50:27'),(18,7,25,0,1,1500000,'2026-09-15','2026-10-09 11:50:27','2026-10-09 11:50:27'),(19,7,26,1,1,1500000,'2026-09-15','2026-10-09 11:50:27','2026-10-09 11:50:27'),(20,7,27,1,1,1500000,'2026-09-15','2026-10-09 11:50:27','2026-10-09 16:53:43'),(21,7,28,0,1,1500000,'2026-09-15','2026-10-09 11:50:27','2026-10-09 11:50:27'),(22,7,29,1,1,1500000,'2026-09-15','2026-10-09 11:50:27','2026-10-09 11:50:27'),(23,8,20,0,1,2200000,'2026-09-29','2026-10-09 11:50:27','2026-10-09 11:50:27'),(24,8,21,1,1,2200000,'2026-09-29','2026-10-09 11:50:27','2026-10-09 11:50:27'),(25,8,22,1,1,2200000,'2026-09-29','2026-10-09 11:50:27','2026-10-09 16:43:59'),(26,8,23,0,1,2200000,'2026-09-29','2026-10-09 11:50:27','2026-10-09 11:50:27'),(27,8,24,1,1,2200000,'2026-09-29','2026-10-09 11:50:27','2026-10-09 11:50:27'),(28,8,30,0,1,2200000,'2026-09-29','2026-10-09 11:50:27','2026-10-09 11:50:27'),(29,8,31,1,1,2200000,'2026-09-29','2026-10-09 11:50:27','2026-10-09 11:50:27'),(30,8,32,0,1,2200000,'2026-09-29','2026-10-09 11:50:27','2026-10-09 11:50:27'),(31,8,33,0,1,2200000,'2026-09-29','2026-10-09 11:50:27','2026-10-09 11:50:27'),(32,9,20,1,1,1800000,'2026-09-15','2026-09-01 08:00:00','2026-09-10 14:30:00'),(33,9,20,0,2,1800000,'2026-10-15','2026-10-01 08:00:00','2026-10-01 08:00:00'),(34,9,21,1,1,1800000,'2026-09-15','2026-09-01 08:00:00','2026-09-10 14:30:00'),(35,9,21,0,2,1800000,'2026-10-15','2026-10-01 08:00:00','2026-10-01 08:00:00'),(36,9,22,1,1,1800000,'2026-09-15','2026-09-01 08:00:00','2026-09-10 14:30:00'),(37,9,22,0,2,1800000,'2026-10-15','2026-10-01 08:00:00','2026-10-01 08:00:00'),(38,9,23,1,1,1800000,'2026-09-15','2026-09-01 08:00:00','2026-09-10 14:30:00'),(39,9,23,0,2,1800000,'2026-10-15','2026-10-01 08:00:00','2026-10-01 08:00:00'),(40,9,24,1,1,1800000,'2026-09-15','2026-09-01 08:00:00','2026-09-10 14:30:00'),(41,9,24,0,2,1800000,'2026-10-15','2026-10-01 08:00:00','2026-10-01 08:00:00');
+/*!40000 ALTER TABLE `invoice` ENABLE KEYS */;
+UNLOCK TABLES;
+/*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
+
+/*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
+/*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;
+/*!40014 SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS */;
+/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
+/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
+/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+/*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
+
+-- Dump completed on 2026-10-21 12:00:31

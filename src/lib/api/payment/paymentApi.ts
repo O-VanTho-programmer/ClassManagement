@@ -1,6 +1,8 @@
 import api from "@/lib/axios";
 import {
     PublicStudent,
+    PublicHubInfo,
+    PublicStudentsResponse,
     StudentUnpaidClassesResponse,
     CreatePaymentOrderPayload,
     CreatePaymentOrderResponse,
@@ -10,11 +12,19 @@ import {
 /**
  * Fetch students for public payment portal search & selection
  */
-export async function fetchPublicStudents(query: string = "", hubId?: string): Promise<PublicStudent[]> {
-    const res = await api.get<{ message: string; students: PublicStudent[] }>('/public/payment/students', {
+export async function fetchPublicStudents(query: string = "", hubId?: string | number): Promise<PublicStudentsResponse> {
+    const res = await api.get<PublicStudentsResponse>('/public/payment/students', {
         params: { query, hubId }
     });
-    return res.data.students || [];
+    return res.data;
+}
+
+/**
+ * Fetch active hubs list for public tuition hub selection
+ */
+export async function fetchPublicHubs(): Promise<PublicHubInfo[]> {
+    const res = await api.get<{ message: string; hubs: PublicHubInfo[] }>('/public/payment/hubs');
+    return res.data.hubs || [];
 }
 
 /**

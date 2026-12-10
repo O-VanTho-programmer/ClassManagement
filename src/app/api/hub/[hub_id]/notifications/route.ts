@@ -21,6 +21,18 @@ export async function GET(
   try {
     connection = await pool.getConnection();
 
+    // Check if the current user is a Hub Owner, Master, or has TUITION_MANAGEMENT / Cashier role
+    const [roleRows]: any[] = await connection.query(
+      `SELECT DISTINCT hr.Role, hr.IsOwner, p.Code
+       FROM hub_role hr
+       LEFT JOIN hub_permissions hp ON hr.HubRoleId = hp.HubRoleId
+       LEFT JOIN permissions p ON hp.PermissionId = p.PermissionId
+       WHERE hr.UserId = ? AND hr.HubId = ?`,
+      [user.userId, hub_id]
+    );
+    const isOwner = roleRows.some((r: any) => r.IsOwner === 1 || r.Role === 'Owner' || r.Role === 'Master');
+    const isCashier = roleRows.some((r: any) => r.Role === 'Cashier' || r.Code === 'TUITION_MANAGEMENT');
+
     const query = `
       SELECT 
         n.NotificationId AS id,
@@ -43,17 +55,20 @@ export async function GET(
       LEFT JOIN class c ON n.ClassId = c.ClassId
       WHERE nr.RecipientUserId = ? 
         AND n.HubId = ?
-        AND (n.ClassId IS NULL OR (c.TeacherUserId = ? OR c.AssistantUserId = ?))
+        ${isOwner || isCashier ? '' : 'AND (n.ClassId IS NULL OR (c.TeacherUserId = ? OR c.AssistantUserId = ?))'}
       ORDER BY n.CreatedDate DESC
     `;
 
-    const queryParams: any[] = [user.userId, hub_id, user.userId, user.userId];
+    const queryParams: any[] = (isOwner || isCashier) 
+      ? [user.userId, hub_id] 
+      : [user.userId, hub_id, user.userId, user.userId];
 
     const [rows] = await connection.query(query, queryParams);
 
-    // Convert numeric flags to booleans for the UI
+    // Convert numeric flags to booleans and map tuition_paid to 'tuition' category
     const formattedRows = (rows as any[]).map(row => ({
       ...row,
+      category: row.type === 'tuition_paid' ? 'tuition' : row.category,
       read: !!row.read,
       starred: !!row.starred,
       deleted: !!row.deleted

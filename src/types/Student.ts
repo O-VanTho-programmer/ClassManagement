@@ -1,11 +1,34 @@
 type StudentStatus = 'Studying' | 'Finished'
 
+type ParentRoleType = 'Father' | 'Mother' | 'Guardian' | 'Other';
+type ParentContactType = 'Phone' | 'Email';
+
+interface ParentContactInput {
+    name: string;
+    parentRole: ParentRoleType;
+    contactType: ParentContactType;
+    contact: string;
+    isPrimary?: boolean;
+}
+
+interface ParentContact {
+    contact_id: number;
+    student_id: number;
+    name: string;
+    parent_role: ParentRoleType;
+    contact_type: ParentContactType;
+    contact: string;
+    is_primary: number | boolean;
+}
+
 interface Student {
     id: string,
     name: string,
     birthday: string | null,
     status: StudentStatus,
     phone_number?: string,
+    email?: string,
+    parent_contacts?: ParentContact[],
 }
 
 interface StudentWithFaceDescriptor extends Student {
@@ -20,6 +43,7 @@ interface StudentWithEnrollment extends Student {
 interface StudentInputDto {
     name: string,
     birthday: string,
+    parentContacts?: ParentContactInput[],
 }
 
 interface StudentWithClasses extends Student {

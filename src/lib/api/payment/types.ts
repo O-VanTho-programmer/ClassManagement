@@ -1,3 +1,11 @@
+export interface PublicHubInfo {
+    hub_id: number;
+    hub_name: string;
+    description?: string | null;
+    total_students?: number;
+    total_classes?: number;
+}
+
 export interface PublicStudent {
     student_id: number;
     student_name: string;
@@ -6,6 +14,12 @@ export interface PublicStudent {
     hub_name: string;
     unpaid_invoices_count: number;
     total_unpaid_amount: string | number;
+}
+
+export interface PublicStudentsResponse {
+    message: string;
+    students: PublicStudent[];
+    hub?: PublicHubInfo | null;
 }
 
 export interface UnpaidInvoiceItem {

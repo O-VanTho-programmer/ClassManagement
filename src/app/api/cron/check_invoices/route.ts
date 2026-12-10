@@ -1,6 +1,8 @@
 import pool from "@/lib/db";
 import { NextRequest, NextResponse } from "next/server";
 import { dispatchNotification } from "@/lib/notifications";
+import { computeExtendedCycleRange, type CycleExtension } from "@/lib/cycleUtils";
+import { sendInvoiceVietQrEmail } from "@/lib/billingEmails";
 import type { PoolConnection } from "mysql2/promise";
 
 function addMonths(date: Date, months: number): Date {
@@ -75,6 +77,27 @@ export async function GET(req: NextRequest) {
             existingInvoicesSet.add(`${row.ClassId}-${row.StudentId}-${row.Version}`);
         }
 
+        // Fetch approved ExtendCycle leave requests to respect extended cycle dates
+        const [extensionRows]: any[] = await connection.query(`
+            SELECT ClassId, AffectedCycleNumber AS cycleNumber, ExtendedDays AS extendedDays
+            FROM teacher_leave_request
+            WHERE Status = 'Approved'
+              AND CompensationType = 'ExtendCycle'
+              AND AffectedCycleNumber IS NOT NULL
+              AND ExtendedDays > 0
+        `);
+        const extensionsByClass = new Map<number, CycleExtension[]>();
+        for (const ext of extensionRows) {
+            const cId = Number(ext.ClassId);
+            if (!extensionsByClass.has(cId)) {
+                extensionsByClass.set(cId, []);
+            }
+            extensionsByClass.get(cId)!.push({
+                cycleNumber: Number(ext.cycleNumber),
+                extendedDays: Number(ext.extendedDays),
+            });
+        }
+
         const today = new Date();
         // Set today to the very end of the day to make date checks timezone-safe
         today.setHours(23, 59, 59, 999);
@@ -84,15 +107,22 @@ export async function GET(req: NextRequest) {
         for (const row of enrollments) {
             const cycleMonths = row.BillingIntervalMonths || (row.TuitionType === "Quarter" ? 3 : 1);
             const classStartDate = new Date(row.StartDate);
-            const classEndDate = new Date(row.EndDate);
+            const classEndDate = row.EndDate ? new Date(row.EndDate) : null;
+            const classExtensions = extensionsByClass.get(Number(row.ClassId)) || [];
 
             let version = 1;
             while (true) {
-                const cycleStartDate = addMonths(classStartDate, (version - 1) * cycleMonths);
+                const { cycleStart: cycleStartDate } = computeExtendedCycleRange(
+                    classStartDate,
+                    version,
+                    cycleMonths,
+                    classExtensions,
+                    null
+                );
 
-                // Terminate if the cycle starts on/after the class has ended,
+                // Terminate if the cycle starts on/after the class has ended (when EndDate is set),
                 // or if the cycle starts in the future.
-                if (cycleStartDate.getTime() >= classEndDate.getTime() || cycleStartDate.getTime() > today.getTime()) {
+                if ((classEndDate && cycleStartDate.getTime() >= classEndDate.getTime()) || cycleStartDate.getTime() > today.getTime()) {
                     break;
                 }
 
@@ -143,6 +173,22 @@ export async function GET(req: NextRequest) {
             } catch (err) {
                 await connection.rollback();
                 throw err;
+            }
+
+            // Send VietQR invoice emails to parents for newly generated invoices (non-blocking)
+            try {
+                const pairs = newInvoices.map((inv) => [inv.classId, inv.studentId, inv.version]);
+                const [insertedRows]: any[] = await connection.query(
+                    `SELECT InvoiceId FROM invoice WHERE (ClassId, StudentId, Version) IN (?) AND IsPaid = 0`,
+                    [pairs]
+                );
+                if (insertedRows.length > 0) {
+                    await Promise.allSettled(
+                        insertedRows.map((r: any) => sendInvoiceVietQrEmail(Number(r.InvoiceId)))
+                    );
+                }
+            } catch (emailErr) {
+                console.error("Error sending recurring invoice VietQR emails:", emailErr);
             }
 
             // Group new invoices by class to send a consolidated notification per class

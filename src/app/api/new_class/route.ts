@@ -31,7 +31,7 @@ export async function POST(req: Request) {
       billingIntervalMonths
     } = body;
 
-    if (!name || !teacher || !subject || !tuitionType || !startDate || !endDate) {
+    if (!name || !teacher || !subject || !tuitionType || !startDate) {
       return NextResponse.json({ message: "Missing required fields" }, { status: 400 });
     }
 
@@ -59,7 +59,7 @@ export async function POST(req: Request) {
       [
         name,
         startDate,
-        endDate,
+        endDate || null,
         teacher,
         assistantId,
         subject,

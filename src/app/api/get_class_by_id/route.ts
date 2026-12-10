@@ -28,8 +28,11 @@ export async function GET(req: NextRequest) {
             CL.Tuition as tuition,
             CL.TuitionType as tuitionType,
             CL.Base as base,
+            DATE_FORMAT(CL.StartDate,'%Y-%m-%d') as rawStartDate,
             DATE_FORMAT(CL.StartDate,'%m/%d/%Y') as startDate,
+            DATE_FORMAT(CL.EndDate,'%Y-%m-%d') as rawEndDate,
             DATE_FORMAT(CL.EndDate,'%m/%d/%Y') as endDate,
+            CL.BillingIntervalMonths as billingIntervalMonths,
             JSON_ARRAYAGG(
                 JSON_OBJECT(
                     'day', SC.DaysOfWeek,
@@ -58,6 +61,18 @@ export async function GET(req: NextRequest) {
         }
         
         const classData = rows[0];
+
+        const [extRows]: any[] = await pool.query(
+            `SELECT AffectedCycleNumber AS cycleNumber, ExtendedDays AS extendedDays
+             FROM teacher_leave_request
+             WHERE ClassId = ?
+               AND Status = 'Approved'
+               AND CompensationType = 'ExtendCycle'
+               AND AffectedCycleNumber IS NOT NULL
+               AND ExtendedDays > 0`,
+            [classId]
+        );
+        classData.cycleExtensions = extRows || [];
 
         return NextResponse.json({message: "Success", classData}, {status: 200})
     } catch (error) {

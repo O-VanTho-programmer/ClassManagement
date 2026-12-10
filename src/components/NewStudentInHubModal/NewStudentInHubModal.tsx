@@ -1,5 +1,5 @@
 import { ClassDataSimple } from "@/types/ClassData";
-import { UserPlus, X } from "lucide-react";
+import { Plus, Trash2, UserPlus, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import SearchBar from "../SearchBar/SearchBar";
 import DatePicker from "../DatePicker/DatePicker";
@@ -25,16 +25,19 @@ export default function NewStudentInHubModal({
     const initialFormData: StudentInputDto = {
         name: '',
         birthday: '',
+        parentContacts: [],
     };
 
     const [formData, setFormData] = useState<StudentInputDto>(initialFormData);
+    const [parentContacts, setParentContacts] = useState<ParentContactInput[]>([]);
     const [selectedClasses, setSelectedClasses] = useState<ClassEnrollmentDto[]>([]);
     const [classSearchTerm, setClassSearchTerm] = useState('');
     const [errors, setErrors] = useState<Record<string, string>>({});
 
     useEffect(() => {
         if (isOpen) {
-            setFormData({ name: '', birthday: '' });
+            setFormData({ name: '', birthday: '', parentContacts: [] });
+            setParentContacts([]);
             setSelectedClasses([]);
             setClassSearchTerm('');
             setErrors({});
@@ -91,9 +94,25 @@ export default function NewStudentInHubModal({
         }
     };
 
+    const handleAddParentContactRow = () => {
+        setParentContacts(prev => [
+            ...prev,
+            { name: '', parentRole: 'Mother', contactType: 'Email', contact: '', isPrimary: prev.length === 0 }
+        ]);
+    };
+
+    const handleUpdateParentContactRow = (idx: number, field: keyof ParentContactInput, value: any) => {
+        setParentContacts(prev => prev.map((row, i) => i === idx ? { ...row, [field]: value } : row));
+    };
+
+    const handleRemoveParentContactRow = (idx: number) => {
+        setParentContacts(prev => prev.filter((_, i) => i !== idx));
+    };
+
     const handleSubmit = () => {
         if (validateForm()) {
-            onSubmit(formData, selectedClasses);
+            const validContacts = parentContacts.filter(c => c.name.trim() && c.contact.trim());
+            onSubmit({ ...formData, parentContacts: validContacts }, selectedClasses);
             onClose();
         }
     };
@@ -136,6 +155,71 @@ export default function NewStudentInHubModal({
                             <DatePicker date={formData.birthday} isLabelAbsolute={false} label="Birthday" onChange={(date) => handleInputChange('birthday', date)} />
                             {errors.birthday && <p className="text-red-500 text-sm mt-1">{errors.birthday}</p>}
                         </div>
+                    </div>
+
+                    {/* Parent / Guardian Contacts Section */}
+                    <div className="border-t pt-5">
+                        <div className="flex items-center justify-between mb-3">
+                            <div>
+                                <h3 className="text-sm font-semibold text-gray-800">Parent / Guardian Contacts (Optional)</h3>
+                                <p className="text-xs text-gray-500">Add parent emails or phone numbers for invoices and notifications.</p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={handleAddParentContactRow}
+                                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg border border-indigo-200 cursor-pointer"
+                            >
+                                <Plus size={14} /> Add Contact
+                            </button>
+                        </div>
+
+                        {parentContacts.length > 0 && (
+                            <div className="space-y-2.5">
+                                {parentContacts.map((pc, idx) => (
+                                    <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-2.5 bg-slate-50 rounded-lg border border-slate-200">
+                                        <input
+                                            type="text"
+                                            placeholder="Parent name"
+                                            value={pc.name}
+                                            onChange={(e) => handleUpdateParentContactRow(idx, 'name', e.target.value)}
+                                            className="sm:col-span-4 px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md"
+                                        />
+                                        <select
+                                            value={pc.parentRole}
+                                            onChange={(e) => handleUpdateParentContactRow(idx, 'parentRole', e.target.value)}
+                                            className="sm:col-span-2 px-2 py-1.5 text-xs bg-white border border-slate-200 rounded-md"
+                                        >
+                                            <option value="Mother">Mother</option>
+                                            <option value="Father">Father</option>
+                                            <option value="Guardian">Guardian</option>
+                                            <option value="Other">Other</option>
+                                        </select>
+                                        <select
+                                            value={pc.contactType}
+                                            onChange={(e) => handleUpdateParentContactRow(idx, 'contactType', e.target.value)}
+                                            className="sm:col-span-2 px-2 py-1.5 text-xs bg-white border border-slate-200 rounded-md"
+                                        >
+                                            <option value="Email">Email</option>
+                                            <option value="Phone">Phone</option>
+                                        </select>
+                                        <input
+                                            type={pc.contactType === 'Email' ? 'email' : 'text'}
+                                            placeholder={pc.contactType === 'Email' ? 'email@example.com' : '0901234567'}
+                                            value={pc.contact}
+                                            onChange={(e) => handleUpdateParentContactRow(idx, 'contact', e.target.value)}
+                                            className="sm:col-span-3 px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md"
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() => handleRemoveParentContactRow(idx)}
+                                            className="sm:col-span-1 p-1.5 text-slate-400 hover:text-rose-600 flex justify-center cursor-pointer"
+                                        >
+                                            <Trash2 size={14} />
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
                     </div>
 
                     {/* Optional Class Assignment Section */}

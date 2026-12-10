@@ -10,7 +10,7 @@ type SideNavigationProps = {
     toggleShrink: () => void;
     navigationSections: {
         title: string;
-        items: { name: string; icon: any; href: string }[];
+        items: { name: string; icon: any; href: string; isPublic?: boolean; targetBlank?: boolean }[];
     }[];
 }
 

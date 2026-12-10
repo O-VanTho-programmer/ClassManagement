@@ -53,26 +53,15 @@ export default function VietQrCheckoutStep({ order, onBack, onPaymentCompleted }
                     <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
                     Change Selected Classes
                 </button>
-
-                <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-3 py-1 rounded-full shadow-xs">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                    Live Radar Active
-                </div>
+                <div></div>
             </div>
 
             {/* Order Summary & VietQR Card */}
             <div className="bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-8 shadow-xl shadow-blue-900/5 space-y-6">
                 <div className="text-center space-y-1">
-                    <span className="inline-flex items-center gap-1.5 text-xs uppercase tracking-wider text-blue-600 font-bold px-3 py-0.5 rounded-full bg-blue-50 border border-blue-200/60">
-                        <ShieldCheck className="w-3.5 h-3.5" />
-                        NAPAS 24/7 Instant Interbank
-                    </span>
-                    <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight pt-1">
+                    <h2 className="text-2xl sm:text-xl font-extrabold text-slate-900 tracking-tight pt-1">
                         Scan QR to Settle Tuition
                     </h2>
-                    <p className="text-xs sm:text-sm text-slate-600">
-                        Open your Mobile Banking app (Vietcombank, MB, Techcombank, etc.) and scan the dynamic QR code below.
-                    </p>
                 </div>
 
                 {/* VietQR Image Display */}
@@ -82,10 +71,6 @@ export default function VietQrCheckoutStep({ order, onBack, onPaymentCompleted }
                         alt="VietQR Payment Code"
                         className="w-full h-auto rounded-xl object-contain"
                     />
-                    <div className="mt-2 text-center">
-                        <p className="text-[11px] font-extrabold text-slate-800 tracking-wider">NAPAS 24/7 INTERBANK</p>
-                        <p className="text-[10px] text-slate-500 font-medium">Auto-recon verified via bank webhook</p>
-                    </div>
                 </div>
 
                 {/* Transfer Details with 1-Click Copy */}

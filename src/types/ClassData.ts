@@ -11,7 +11,10 @@ export interface ClassData extends ClassDataSimple{
     base?: string;
     startDate: string;
     endDate: string;
+    rawStartDate?: string;
+    rawEndDate?: string;
     billingIntervalMonths?: number;
+    cycleExtensions?: { cycleNumber: number; extendedDays: number }[];
 }
 
 export interface ClassDataSimple {

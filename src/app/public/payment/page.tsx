@@ -1,14 +1,28 @@
 'use client';
 
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 
-export default function PaymentRedirect() {
+function PaymentRedirectContent() {
     const router = useRouter();
+    const searchParams = useSearchParams();
+    const hubId = searchParams.get('hubId') || searchParams.get('hub_id');
 
     useEffect(() => {
-        router.replace('/public/tuition');
-    }, [router]);
+        if (hubId) {
+            router.replace(`/public/tuition/${hubId}`);
+        } else {
+            router.replace('/public/tuition');
+        }
+    }, [router, hubId]);
 
     return null;
+}
+
+export default function PaymentRedirect() {
+    return (
+        <Suspense fallback={null}>
+            <PaymentRedirectContent />
+        </Suspense>
+    );
 }

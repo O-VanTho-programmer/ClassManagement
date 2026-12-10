@@ -11,9 +11,13 @@ export default function UserNotification() {
     const { hub_id } = useParams<{ hub_id: string }>();
     const { data: notificationRaw } = useGetNotifications(hub_id);
 
+    const unreadCount = notificationRaw?.filter(n => !n.read && !n.deleted).length || 0;
+
     const notificationsData = notificationRaw?.map((data) => {
         let badgeColor = 'bg-gray-100 text-gray-800';
-        if (data.category === 'homework') {
+        if (data.category === 'tuition') {
+            badgeColor = 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+        } else if (data.category === 'homework') {
             badgeColor = 'bg-blue-50 text-blue-700 border border-blue-200';
         } else if (data.category === 'class') {
             badgeColor = 'bg-green-50 text-green-700 border border-green-200';
@@ -38,8 +42,13 @@ export default function UserNotification() {
 
     return (
         <div className="relative">
-            <SquareButton onClick={() => setDropMenu(true)} color="gray" icon={Bell} />
-            <NotificationList isOpen={dropMenu} onClose={() => setDropMenu(false)} title="Notification" notificationsData={notificationsData} />
+            <SquareButton onClick={() => setDropMenu(prev => !prev)} color="gray" icon={Bell} />
+            {unreadCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-red-500 text-[10px] font-extrabold text-white shadow-sm pointer-events-none ring-2 ring-white">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                </span>
+            )}
+            <NotificationList isOpen={dropMenu} onClose={() => setDropMenu(false)} title="Notifications" notificationsData={notificationsData} />
         </div>
     )
 }

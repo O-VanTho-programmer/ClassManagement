@@ -4,6 +4,7 @@ import { checkPermission, PERMISSIONS, getHubIdFromClassId } from "@/lib/permiss
 import formatOverlapClasses from "@/utils/Format/formatOverlapClasses";
 import type { PoolConnection } from "mysql2/promise";
 import { dispatchNotification } from "@/lib/notifications";
+import { sendInvoiceVietQrEmail } from "@/lib/billingEmails";
 
 export async function POST(req: Request) {
     let connection: PoolConnection | undefined;
@@ -136,6 +137,21 @@ export async function POST(req: Request) {
             });
         } catch (errNotif) {
             console.error("Error dispatching enrollment notification:", errNotif);
+        }
+
+        // Send Cycle 1 VietQR Invoice emails to parent contacts (non-blocking)
+        try {
+            const [createdInvoices]: any[] = await connection.query(
+                "SELECT InvoiceId FROM invoice WHERE ClassId = ? AND StudentId IN (?) AND Version = 1 AND IsPaid = 0",
+                [classId, studentIds]
+            );
+            if (createdInvoices.length > 0) {
+                await Promise.allSettled(
+                    createdInvoices.map((row: any) => sendInvoiceVietQrEmail(Number(row.InvoiceId)))
+                );
+            }
+        } catch (emailErr) {
+            console.error("Error sending enrollment invoice emails:", emailErr);
         }
 
         return NextResponse.json({ message: "Success" }, { status: 200 });

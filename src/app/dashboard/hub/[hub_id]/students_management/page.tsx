@@ -12,17 +12,20 @@ import { useGetStudentsListWithClassByHubId } from '@/hooks/useGetStudentsListWi
 import { usePagination } from '@/hooks/usePagination';
 import { newStudentInHub } from '@/lib/api/newStudentInHub';
 import { ClassDataSimple } from '@/types/ClassData';
-import { AlertCircle, CheckCircle2, Download, Filter, GraduationCap, Loader2, MoreVertical, Phone, UserPlus } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Download, Filter, GraduationCap, Loader2, Mail, Phone, UserPlus, Users } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import React, { useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query';
 import NewStudentInHubModal from '@/components/NewStudentInHubModal/NewStudentInHubModal';
+import StudentContactsModal from '@/components/StudentContactsModal/StudentContactsModal';
 export default function StudentsManagement() {
 
     const { hub_id } = useParams();
     const { showAlert } = useAlert();
+    const queryClient = useQueryClient();
     const [filterClass, setFilterClass] = useState('All');
     const [filterStatus, setFilterStatus] = useState('All');
+    const [contactsModalStudent, setContactsModalStudent] = useState<{ id: string | number; name: string } | null>(null);
 
     const {
         page, setPage, limit, offset, search, setSearch, debouncedSearch
@@ -52,11 +55,10 @@ export default function StudentsManagement() {
     const [openNewStudentInHubModal, setOpenNewStudentInHubModal] = useState(false);
 
     const newStudent = async (newStudentForm: StudentInputDto) => {
-        const queryClient = useQueryClient();
-
         try {
             const newStudentIdRes = await newStudentInHub(newStudentForm, hub_id as string);
             queryClient.invalidateQueries({ queryKey: ['all_student_list_by_hub_id', hub_id] });
+            queryClient.invalidateQueries({ queryKey: ['students_list_with_class_by_hub_id'] });
             showAlert("New student added successfully", "success");
         } catch (error) {
             console.error("Error adding new student:", error);
@@ -199,18 +201,34 @@ export default function StudentsManagement() {
                                         </span>
                                     </td>
                                     <td className="px-6 py-4">
-                                        <div className="flex items-center gap-2">
-                                            <Phone className="w-4 h-4 text-slate-400" />
-                                            <span className="text-sm text-slate-600">{student.phone_number || '---.---.---'}</span>
+                                        <div className="space-y-1">
+                                            <div className="flex items-center gap-2">
+                                                <Phone className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                                                <span className="text-xs text-slate-700 font-medium">{student.phone_number || '---.---.---'}</span>
+                                            </div>
+                                            {student.email && (
+                                                <div className="flex items-center gap-2">
+                                                    <Mail className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+                                                    <span className="text-xs text-slate-600 truncate max-w-[180px]">{student.email}</span>
+                                                </div>
+                                            )}
+                                            {Array.isArray(student.parent_contacts) && student.parent_contacts.length > 2 && (
+                                                <span className="inline-block text-[10px] text-indigo-600 font-semibold">
+                                                    +{student.parent_contacts.length - 2} more contact(s)
+                                                </span>
+                                            )}
                                         </div>
                                     </td>
                                     <td className="px-6 py-4 text-right">
-                                        <IconButton
-                                            icon={MoreVertical}
-                                            onClick={() => { }}
-                                            size={18}
-                                            className="text-slate-400 hover:text-slate-600"
-                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() => setContactsModalStudent({ id: student.id, name: student.name })}
+                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition-colors cursor-pointer"
+                                            title="Manage Parent Contacts"
+                                        >
+                                            <Users className="w-3.5 h-3.5" />
+                                            <span>Contacts ({student.parent_contacts?.length || 0})</span>
+                                        </button>
                                     </td>
                                 </tr>
                             )) : !isLoading && (
@@ -251,6 +269,18 @@ export default function StudentsManagement() {
                 isOpen={openNewStudentInHubModal}
                 onClose={() => setOpenNewStudentInHubModal(false)}
                 onSubmit={newStudent}
+            />
+
+            <StudentContactsModal
+                isOpen={!!contactsModalStudent}
+                onClose={() => setContactsModalStudent(null)}
+                hubId={hub_id as string}
+                student={contactsModalStudent}
+                onContactsChanged={() => {
+                    queryClient.invalidateQueries({ queryKey: ['all_student_list_by_hub_id', hub_id] });
+                    queryClient.invalidateQueries({ queryKey: ['students_list_with_class_by_hub_id'] });
+                    window.dispatchEvent(new Event('focus'));
+                }}
             />
         </div>
     );

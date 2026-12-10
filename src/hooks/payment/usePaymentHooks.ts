@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { 
     fetchPublicStudents, 
+    fetchPublicHubs,
     fetchStudentUnpaidClasses, 
     createPaymentOrder, 
     fetchOrderStatus, 
@@ -9,13 +10,24 @@ import {
 import { CreatePaymentOrderPayload } from "@/lib/api/payment/types";
 
 /**
- * Hook to query public students list with search filter
+ * Hook to query public students list with search and hub filter
  */
-export function useGetPublicStudents(query: string = "") {
+export function useGetPublicStudents(query: string = "", hubId?: string | number) {
     return useQuery({
-        queryKey: ['public_payment_students', query],
-        queryFn: () => fetchPublicStudents(query),
+        queryKey: ['public_payment_students', query, hubId?.toString() || 'all'],
+        queryFn: () => fetchPublicStudents(query, hubId),
         staleTime: 1000 * 60, // 1 minute
+    });
+}
+
+/**
+ * Hook to query active hubs for public tuition hub selection
+ */
+export function useGetPublicHubs() {
+    return useQuery({
+        queryKey: ['public_payment_hubs'],
+        queryFn: () => fetchPublicHubs(),
+        staleTime: 1000 * 60 * 5, // 5 minutes
     });
 }
 
