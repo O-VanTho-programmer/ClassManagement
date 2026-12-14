@@ -76,13 +76,13 @@ export default function AttendanceListFilter({
             <DatePicker size="smaller" date={formatDateForCompare(selectedEndDate)} label="End date" onChange={handleChangeEndDate} />
 
             <SelectionWithLabel
-                label="Học sinh"
+                label="Student"
                 options={optionStudents}
                 initialValue={selectedStudent}
                 onChange={hanldeChangeSelectStudent}
             />
             <SelectionWithLabel
-                label="Trạng thái"
+                label="Status"
                 options={optionsStatus}
                 initialValue="all-status"
                 onChange={handleChangeFilterSatus}

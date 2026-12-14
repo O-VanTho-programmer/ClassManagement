@@ -4,6 +4,13 @@ This document outlines the rules and conventions for developing on the TutorDesk
 
 ---
 
+## 🌐 Language & UI Copy Policy (English Only)
+
+- **Strict English UI**: All user-facing text across every page, component, modal, button, tooltip, badge, table header, toast alert (`showAlert`), notification title/content, API error message, and AI Copilot default response **must be written strictly in English**.
+- **No Mixed-Language Strings**: Never introduce Vietnamese or other non-English copy in `.tsx`, `.ts`, `.jsx`, or `.js` source files.
+
+---
+
 ## 📁 File Structure & Routing
 
 ### 1. API Routes

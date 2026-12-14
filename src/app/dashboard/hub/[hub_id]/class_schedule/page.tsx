@@ -1,15 +1,20 @@
 'use client';
 
 import { useGetClassesByHubIdQuery } from '@/hooks/useGetClassesByHubIdQuery';
-import CalendarSchedule, { CalendarClickMeta, ScheduleLeaveRequest } from '@/components/CalendarSchedule/CalendarSchedule';
+import CalendarSchedule, {
+  CalendarClickMeta,
+  ScheduleClockInRecord,
+  ScheduleLeaveRequest,
+} from '@/components/CalendarSchedule/CalendarSchedule';
 import LeaveRequestModal, { SelectedLeaveSession } from '@/components/LeaveRequestModal/LeaveRequestModal';
+import TeacherClockInModal from '@/components/TeacherClockInModal/TeacherClockInModal';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import LoadingState from '@/components/QueryState/LoadingState';
 import ErrorState from '@/components/QueryState/ErrorState';
 import api from '@/lib/axios';
 import type { ClassData } from '@/types/ClassData';
-import { CalendarOff, ExternalLink, X } from 'lucide-react';
+import { CalendarOff, ExternalLink, ScanFace, X } from 'lucide-react';
 
 interface PopoverState {
   classData: ClassData;
@@ -27,23 +32,29 @@ export default function ClassSchedulePage() {
   } = useGetClassesByHubIdQuery(hub_id as string);
 
   const [leaveRequests, setLeaveRequests] = useState<ScheduleLeaveRequest[]>([]);
+  const [clockIns, setClockIns] = useState<ScheduleClockInRecord[]>([]);
   const [popover, setPopover] = useState<PopoverState | null>(null);
   const [modalSession, setModalSession] = useState<SelectedLeaveSession | null>(null);
+  const [clockInSession, setClockInSession] = useState<SelectedLeaveSession | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
 
-  const fetchScheduleLeaves = useCallback(async () => {
+  const fetchScheduleMeta = useCallback(async () => {
     if (!hub_id) return;
     try {
-      const res = await api.get(`/hub/${hub_id}/leave-requests?scope=schedule`);
-      setLeaveRequests(res.data?.requests || []);
+      const [leaveRes, clockInRes] = await Promise.all([
+        api.get(`/hub/${hub_id}/leave-requests?scope=schedule`),
+        api.get(`/hub/${hub_id}/clock-in?scope=schedule`),
+      ]);
+      setLeaveRequests(leaveRes.data?.requests || []);
+      setClockIns(clockInRes.data?.clockIns || []);
     } catch (err) {
-      console.error('Failed to fetch schedule leave requests:', err);
+      console.error('Failed to fetch schedule metadata:', err);
     }
   }, [hub_id]);
 
   useEffect(() => {
-    fetchScheduleLeaves();
-  }, [fetchScheduleLeaves]);
+    fetchScheduleMeta();
+  }, [fetchScheduleMeta]);
 
   // Close floating side menu on outside click or Escape
   useEffect(() => {
@@ -85,7 +96,7 @@ export default function ClassSchedulePage() {
     if (!popover) return {};
     const { rect } = popover.meta;
     const menuWidth = 240;
-    const menuHeight = 148;
+    const menuHeight = 185;
     const viewportW = typeof window !== 'undefined' ? window.innerWidth : 1200;
     const viewportH = typeof window !== 'undefined' ? window.innerHeight : 800;
 
@@ -106,6 +117,7 @@ export default function ClassSchedulePage() {
         onEventClick={handleEventClick}
         classes={classList}
         leaveRequests={leaveRequests}
+        clockIns={clockIns}
       />
 
       {/* Contextual Side Popover Menu next to clicked session */}
@@ -135,6 +147,23 @@ export default function ClassSchedulePage() {
             <button
               type="button"
               onClick={() => {
+                setClockInSession({
+                  classData: popover.classData,
+                  session: popover.meta.session,
+                  date: popover.meta.date,
+                  dateStr: popover.meta.dateStr,
+                });
+                setPopover(null);
+              }}
+              className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 rounded-lg transition-colors cursor-pointer text-left"
+            >
+              <ScanFace className="w-4 h-4 text-indigo-600 shrink-0" />
+              <span>Clock In</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
                 setModalSession({
                   classData: popover.classData,
                   session: popover.meta.session,
@@ -146,7 +175,7 @@ export default function ClassSchedulePage() {
               className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer text-left"
             >
               <CalendarOff className="w-4 h-4 text-rose-600 shrink-0" />
-              <span>Xin nghỉ phép</span>
+              <span>Request Leave</span>
             </button>
 
             <button
@@ -159,7 +188,7 @@ export default function ClassSchedulePage() {
               className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer text-left"
             >
               <ExternalLink className="w-4 h-4 text-slate-500 shrink-0" />
-              <span>Xem chi tiết lớp</span>
+              <span>View Class Details</span>
             </button>
           </div>
         </div>
@@ -171,7 +200,18 @@ export default function ClassSchedulePage() {
         onClose={() => setModalSession(null)}
         hubId={hub_id as string}
         selectedSession={modalSession}
-        onSuccess={fetchScheduleLeaves}
+        onSuccess={fetchScheduleMeta}
+      />
+
+      {/* Teacher Clock-In Modal */}
+      <TeacherClockInModal
+        isOpen={!!clockInSession}
+        onClose={() => setClockInSession(null)}
+        hubId={hub_id as string}
+        classData={clockInSession?.classData || null}
+        session={clockInSession?.session || null}
+        sessionDateStr={clockInSession?.dateStr || null}
+        onSuccess={fetchScheduleMeta}
       />
     </div>
   );

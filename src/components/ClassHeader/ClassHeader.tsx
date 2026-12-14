@@ -5,9 +5,10 @@ import { ClassData } from "@/types/ClassData";
 
 interface ClassHeaderProps {
     classInfo: ClassData | undefined | null;
+    actionSlot?: React.ReactNode;
 }
 
-export default function ClassHeader({ classInfo }: ClassHeaderProps) {
+export default function ClassHeader({ classInfo, actionSlot }: ClassHeaderProps) {
     const router = useRouter();
     const { hub_id } = useParams();
 
@@ -23,7 +24,7 @@ export default function ClassHeader({ classInfo }: ClassHeaderProps) {
         <div className="flex flex-col w-full pb-6 border-b border-slate-200">
             {/* Breadcrumbs & Back Navigation */}
             <div className="flex items-center space-x-2 text-sm text-gray-500 mb-3">
-                <button 
+                <button
                     onClick={handleBack}
                     className="flex items-center gap-1 hover:text-gray-900 transition-colors duration-150 cursor-pointer font-medium"
                 >
@@ -47,7 +48,7 @@ export default function ClassHeader({ classInfo }: ClassHeaderProps) {
                             <Badge bg_clr="bg-emerald-500" title="Active" />
                         )}
                     </div>
-                    
+
                     <div className="flex flex-wrap items-center gap-3 text-sm text-slate-500">
                         <div className="flex items-center gap-1.5 bg-slate-100 px-2.5 py-1 rounded-md">
                             <BookOpen className="w-4 h-4 text-slate-500" />
@@ -65,7 +66,8 @@ export default function ClassHeader({ classInfo }: ClassHeaderProps) {
                         )}
                     </div>
                 </div>
+                {actionSlot && <div className="shrink-0">{actionSlot}</div>}
             </div>
         </div>
     );
-}
+}

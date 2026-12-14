@@ -284,3 +284,80 @@ export function getAllClassCycles(
         getCycleDetails(v, invoices, classStartDateStr, classEndDateStr, tuitionType, billingIntervalMonths, extensions)
     );
 }
+
+export interface CurrentCycleRange {
+    cycleNumber: number;
+    startDateDisplay: string;
+    endDateDisplay: string;
+    extendedDays: number;
+}
+
+/**
+ * Computes the current active cycle/term date range for a class based on today's date,
+ * respecting billing interval and approved cycle extensions.
+ */
+export function getCurrentClassCycleRange(params: {
+    classStartDateStr?: string;
+    classEndDateStr?: string | null;
+    tuitionType?: string;
+    billingIntervalMonths?: number;
+    extensions?: CycleExtension[];
+}): CurrentCycleRange | null {
+    const start = parseDate(params.classStartDateStr);
+    if (!start) return null;
+
+    const end = parseDate(params.classEndDateStr || undefined);
+    const extensions = params.extensions || [];
+
+    if (params.tuitionType === 'Course' && end) {
+        return {
+            cycleNumber: 1,
+            startDateDisplay: formatDateDisplay(start),
+            endDateDisplay: formatDateDisplay(end),
+            extendedDays: 0,
+        };
+    }
+
+    const interval = params.billingIntervalMonths || (params.tuitionType === 'Quarter' ? 3 : 1);
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+    let lastValid: CurrentCycleRange | null = null;
+
+    for (let c = 1; c <= 240; c++) {
+        const { cycleStart, cycleEnd, currentExtraDays } = computeExtendedCycleRange(
+            start,
+            c,
+            interval,
+            extensions,
+            end
+        );
+
+        if (end && cycleStart.getTime() > end.getTime()) {
+            break;
+        }
+
+        const candidate: CurrentCycleRange = {
+            cycleNumber: c,
+            startDateDisplay: formatDateDisplay(cycleStart),
+            endDateDisplay: formatDateDisplay(cycleEnd),
+            extendedDays: currentExtraDays,
+        };
+        lastValid = candidate;
+
+        const cycleEndBoundary = new Date(
+            cycleEnd.getFullYear(),
+            cycleEnd.getMonth(),
+            cycleEnd.getDate(),
+            23,
+            59,
+            59,
+            999
+        );
+        if (todayStart.getTime() <= cycleEndBoundary.getTime()) {
+            return candidate;
+        }
+    }
+
+    return lastValid;
+}

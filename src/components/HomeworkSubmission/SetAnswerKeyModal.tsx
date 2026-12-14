@@ -2,8 +2,10 @@ import { Loader2, X } from 'lucide-react'
 import React, { useEffect, useState } from 'react'
 import IconButton from '../IconButton/IconButton'
 import Button from '../Button/Button'
-import ReactQuill from 'react-quill-new';
+import dynamic from 'next/dynamic';
 import 'react-quill-new/dist/quill.snow.css';
+
+const ReactQuill = dynamic(() => import('react-quill-new'), { ssr: false });
 
 type SetAnswerKeyModalProps = {
     isOpen: boolean

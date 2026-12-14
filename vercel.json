@@ -18,6 +18,12 @@
       "timezone": "Asia/Ho_Chi_Minh",
       "path": "/api/cron/check_homework",
       "requestMethod": "GET"
+    },
+    "send-online-links": {
+      "schedule": "*/5 * * * *",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "path": "/api/cron/send_online_links",
+      "requestMethod": "GET"
     }
   }
 }

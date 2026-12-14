@@ -59,7 +59,7 @@ export default function TimeTableCard({
                                     {hour.toString().padStart(2, '0')}:00
                                 </span>
                                 <span className={`px-2 py-0.5 text-xs font-medium rounded-full ${classCount > 0 ? 'bg-pink-100 text-pink-700' : 'bg-gray-200 text-gray-600'}`}>
-                                    {classCount} lớp
+                                    {classCount} {classCount === 1 ? 'class' : 'classes'}
                                 </span>
                             </div>
 
@@ -77,7 +77,7 @@ export default function TimeTableCard({
                                     </div>
                                 ) : (
                                     <div className="h-20 flex items-center justify-center text-gray-400">
-                                        Không có lớp học
+                                        No classes scheduled
                                     </div>
                                 )}
                             </div>

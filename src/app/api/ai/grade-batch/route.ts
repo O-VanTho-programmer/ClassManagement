@@ -1,8 +1,7 @@
-import { GoogleGenerativeAI, SchemaType, Schema } from "@google/generative-ai";
+import { SchemaType, Schema } from "@google/generative-ai";
+import { generateContentWithFallback } from "@/lib/ai/geminiFallback";
 import { NextResponse } from "next/server";
 import mammoth from "mammoth";
-
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
 
 const studentResultSchema: Schema = {
     type: SchemaType.OBJECT,
@@ -60,15 +59,11 @@ export async function POST(req: Request) {
             return NextResponse.json({ message: "Invalid input. 'submissions' must be a non-empty array." }, { status: 400 });
         }
 
-        // Use the preview model which supports JSON schema well
-        const model = genAI.getGenerativeModel({
-            model: "gemini-3.1-flash-lite",
-            generationConfig: {
-                responseMimeType: "application/json",
-                responseSchema: batchGradingSchema,
-                temperature: 0, // Zero temperature for consistent grading
-            },
-        });
+        const batchGenerationConfig = {
+            responseMimeType: "application/json",
+            responseSchema: batchGradingSchema,
+            temperature: 0, // Zero temperature for consistent grading
+        };
 
         const systemInstructions = `
             You are a strict but fair teaching assistant grading multiple student submissions.
@@ -145,7 +140,11 @@ export async function POST(req: Request) {
             }
         }
 
-        const result = await model.generateContent(parts);
+        const { result } = await generateContentWithFallback({
+            apiKey: process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY || "",
+            parts,
+            generationConfig: batchGenerationConfig,
+        });
         const response = await result.response;
         const text = response.text();
         const jsonResponse = JSON.parse(text);

@@ -7,14 +7,18 @@ import { useFaceWorker } from '@/hooks/useFaceWork';
 
 interface FaceRecognitionAuthProps {
   studentName?: string;
+  subjectLabel?: string;
+  title?: string;
   studentDescriptor: number[] | string | null;
-  onAuthenticated: () => void;
+  onAuthenticated: (distance?: number) => void;
   isOpen: boolean;
   onClose: () => void;
 }
 
 export default function FaceRecognitionAuth({
   studentName,
+  subjectLabel = 'student',
+  title,
   studentDescriptor,
   isOpen,
   onAuthenticated,
@@ -55,7 +59,7 @@ export default function FaceRecognitionAuth({
         setIsScanning(false);
         cleanupCamera();
         setTimeout(() => {
-          if (isMountedRef.current) onAuthenticated();
+          if (isMountedRef.current) onAuthenticated(distance ?? undefined);
         }, 1500);
       }
     },
@@ -114,15 +118,24 @@ export default function FaceRecognitionAuth({
     };
   }, [isOpen, handleClose]);
 
+  // Reset scan state each time modal opens
+  useEffect(() => {
+    if (isOpen) {
+      setAuthStatus('scanning');
+      setIsScanning(true);
+      setErrorMsg('');
+    }
+  }, [isOpen]);
+
   // Validate descriptor once models are loaded
   useEffect(() => {
     if (!isOpen || !isModelsLoaded) return;
     if (!parsedDescriptor) {
-      setErrorMsg('This student is not registered for face recognition.');
+      setErrorMsg(`This ${subjectLabel} is not registered for face recognition.`);
       setAuthStatus('failed');
       setIsScanning(false);
     }
-  }, [isOpen, isModelsLoaded, parsedDescriptor]);
+  }, [isOpen, isModelsLoaded, parsedDescriptor, subjectLabel]);
 
   // Start camera when models are ready
   useEffect(() => {
@@ -183,7 +196,7 @@ export default function FaceRecognitionAuth({
             <ScanFace className="text-white" size={24} />
           </div>
           <h3 className="text-2xl font-bold bg-gradient-to-r from-gray-800 to-gray-600 bg-clip-text text-transparent">
-            {studentName ? `Verifying ${studentName}` : 'Face Recognition'}
+            {title || (studentName ? `Verifying ${studentName}` : 'Face Recognition')}
           </h3>
           <p className="text-sm text-gray-500 mt-1">Position your face in the frame</p>
         </div>
@@ -228,12 +241,12 @@ export default function FaceRecognitionAuth({
                     {/* Middle ring */}
                     <div className="absolute inset-4 border-2 border-blue-500/40 rounded-full"></div>
                     {/* Inner ring */}
-                    <div className="absolute inset-8 border-2 border-blue-400/60 rounded-full backdrop-blur-sm bg-blue-500/5"></div>
+                    <div className="absolute inset-8 border-2 border-blue-400/60 rounded-full bg-transparent"></div>
 
                     {/* Center icon */}
                     <div className="absolute inset-0 flex items-center justify-center">
-                      <div className="bg-blue-500/20 backdrop-blur-md p-4 rounded-full border border-blue-400/30">
-                        <ScanFace className="text-blue-300" size={32} />
+                      <div className="bg-blue-500/15 p-3 rounded-full border border-blue-400/30">
+                        <ScanFace className="text-blue-300/70" size={28} />
                       </div>
                     </div>
 

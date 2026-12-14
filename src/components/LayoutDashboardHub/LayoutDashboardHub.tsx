@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import SideNavigation from "../SideNavigation/SideNavigation"
-import { MenuIcon, BellElectricIcon, CalendarClock, CalendarDays, GraduationCapIcon, BookPlusIcon, HatGlasses, BookCopy, LucideUsers, BookMarkedIcon, Bell, CreditCard, QrCode, Banknote, FileText } from "lucide-react";
+import { MenuIcon, BellElectricIcon, CalendarClock, CalendarDays, GraduationCapIcon, BookPlusIcon, HatGlasses, BookCopy, LucideUsers, BookMarkedIcon, Bell, CreditCard, QrCode, Banknote, FileText, Bot } from "lucide-react";
 import HeaderDashboard from "../HeaderDashboard/HeaderDashboard";
+import TeacherAgentWidget from "../TeacherAgentWidget/TeacherAgentWidget";
 import { usePathname } from "next/navigation";
 
 export default function LayoutDashboardHub({ children }: { children: React.ReactNode }) {
@@ -42,6 +43,12 @@ export default function LayoutDashboardHub({ children }: { children: React.React
             title: 'Notifications',
             items: [
                 { name: 'Notifications', icon: Bell, href: '/notifications' },
+            ]
+        },
+        {
+            title: 'AI Assistant',
+            items: [
+                { name: 'AI Agent', icon: Bot, href: '/ai_agent' },
             ]
         },
         {
@@ -94,6 +101,7 @@ export default function LayoutDashboardHub({ children }: { children: React.React
                     <div className="container py-6">
                         {children}
                     </div>
+                    <TeacherAgentWidget />
                 </main>
             </div>
         </div>

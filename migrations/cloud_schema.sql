@@ -18,6 +18,8 @@ CREATE TABLE IF NOT EXISTS `class` (
   `Subject` varchar(255) NOT NULL,
   `HubId` int NOT NULL,
   `BillingIntervalMonths` int DEFAULT NULL,
+  `TelegramChatId` varchar(64) DEFAULT NULL,
+  `AutoSendOnlineLink` tinyint(1) NOT NULL DEFAULT '0',
   PRIMARY KEY (`ClassId`),
   KEY `fk_class_teacher_idx` (`TeacherUserId`),
   KEY `fk_class_assistant_idx` (`AssistantUserId`),
@@ -51,7 +53,7 @@ CREATE TABLE IF NOT EXISTS `class_homework` (
   KEY `fk_homeworkclass_class_idx` (`ClassId`),
   CONSTRAINT `fk_homeworkclass_class` FOREIGN KEY (`ClassId`) REFERENCES `class` (`ClassId`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_homeworkclass_homework` FOREIGN KEY (`HomeworkId`) REFERENCES `homework` (`HomeworkId`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=21 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=22 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- Table: class_student
 CREATE TABLE IF NOT EXISTS `class_student` (
@@ -82,7 +84,7 @@ CREATE TABLE IF NOT EXISTS `homework` (
   KEY `fk_homework_createdbyuser_idx` (`CreatedByUserId`),
   CONSTRAINT `fk_homework_createdbyuser` FOREIGN KEY (`CreatedByUserId`) REFERENCES `user` (`UserId`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_homework_hub` FOREIGN KEY (`HubId`) REFERENCES `hub` (`HubId`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- Table: hub
 CREATE TABLE IF NOT EXISTS `hub` (
@@ -157,7 +159,7 @@ CREATE TABLE IF NOT EXISTS `notification` (
   CONSTRAINT `notification_ibfk_1` FOREIGN KEY (`HubId`) REFERENCES `hub` (`HubId`) ON DELETE CASCADE,
   CONSTRAINT `notification_ibfk_2` FOREIGN KEY (`ClassId`) REFERENCES `class` (`ClassId`) ON DELETE CASCADE,
   CONSTRAINT `notification_ibfk_3` FOREIGN KEY (`SenderUserId`) REFERENCES `user` (`UserId`) ON DELETE SET NULL
-) ENGINE=InnoDB AUTO_INCREMENT=15 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Table: notification_recipient
 CREATE TABLE IF NOT EXISTS `notification_recipient` (
@@ -175,7 +177,7 @@ CREATE TABLE IF NOT EXISTS `notification_recipient` (
   KEY `NotificationId` (`NotificationId`),
   CONSTRAINT `notification_recipient_ibfk_1` FOREIGN KEY (`NotificationId`) REFERENCES `notification` (`NotificationId`) ON DELETE CASCADE,
   CONSTRAINT `notification_recipient_ibfk_2` FOREIGN KEY (`RecipientUserId`) REFERENCES `user` (`UserId`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=35 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=38 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Table: payment_order
 CREATE TABLE IF NOT EXISTS `payment_order` (
@@ -286,7 +288,7 @@ CREATE TABLE IF NOT EXISTS `student_homework` (
   KEY `fk_studenthomework_student_idx` (`StudentId`),
   CONSTRAINT `fk_studenthomework_classhomework` FOREIGN KEY (`ClassHomeworkId`) REFERENCES `class_homework` (`ClassHomeworkId`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_studenthomework_student` FOREIGN KEY (`StudentId`) REFERENCES `student` (`StudentId`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=99 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=101 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- Table: student_homework_question
 CREATE TABLE IF NOT EXISTS `student_homework_question` (
@@ -318,6 +320,112 @@ CREATE TABLE IF NOT EXISTS `student_parent_contact` (
   KEY `idx_spc_student_type` (`StudentId`,`ContactType`),
   CONSTRAINT `fk_spc_student` FOREIGN KEY (`StudentId`) REFERENCES `student` (`StudentId`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=31 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Table: teacher_agent_activity_log
+CREATE TABLE IF NOT EXISTS `teacher_agent_activity_log` (
+  `LogId` int NOT NULL AUTO_INCREMENT,
+  `HubId` int NOT NULL,
+  `UserId` int NOT NULL,
+  `EventType` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `Summary` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `DetailsJson` json DEFAULT NULL,
+  `Status` enum('Success','Skipped','Failed') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Success',
+  `CreatedDate` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`LogId`),
+  KEY `idx_taal_hub_user` (`HubId`,`UserId`,`CreatedDate`),
+  KEY `fk_taal_user` (`UserId`),
+  CONSTRAINT `fk_taal_hub` FOREIGN KEY (`HubId`) REFERENCES `hub` (`HubId`) ON DELETE CASCADE,
+  CONSTRAINT `fk_taal_user` FOREIGN KEY (`UserId`) REFERENCES `user` (`UserId`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Table: teacher_agent_config
+CREATE TABLE IF NOT EXISTS `teacher_agent_config` (
+  `ConfigId` int NOT NULL AUTO_INCREMENT,
+  `HubId` int NOT NULL,
+  `UserId` int NOT NULL,
+  `AgentName` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ClassHub Copilot',
+  `IsEnabled` tinyint(1) NOT NULL DEFAULT '1',
+  `CanReadClassesSchedule` tinyint(1) NOT NULL DEFAULT '1',
+  `CanReadHomework` tinyint(1) NOT NULL DEFAULT '1',
+  `CanReadNotifications` tinyint(1) NOT NULL DEFAULT '1',
+  `CanReadAttendanceGrades` tinyint(1) NOT NULL DEFAULT '1',
+  `CanTriggerAutoGrading` tinyint(1) NOT NULL DEFAULT '1',
+  `CanDraftLeaveRequest` tinyint(1) NOT NULL DEFAULT '1',
+  `CanSendTelegramReminder` tinyint(1) NOT NULL DEFAULT '1',
+  `AutoBriefingOnHubEnter` tinyint(1) NOT NULL DEFAULT '1',
+  `LastBriefingDate` date DEFAULT NULL,
+  `AutoGradeEnabled` tinyint(1) NOT NULL DEFAULT '0',
+  `AutoGradeThreshold` int NOT NULL DEFAULT '5',
+  `AutoGradeClassIds` json DEFAULT NULL,
+  `CreatedDate` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `UpdatedDate` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`ConfigId`),
+  UNIQUE KEY `uq_agent_hub_user` (`HubId`,`UserId`),
+  KEY `fk_tac_user` (`UserId`),
+  CONSTRAINT `fk_tac_hub` FOREIGN KEY (`HubId`) REFERENCES `hub` (`HubId`) ON DELETE CASCADE,
+  CONSTRAINT `fk_tac_user` FOREIGN KEY (`UserId`) REFERENCES `user` (`UserId`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Table: teacher_agent_conversation
+CREATE TABLE IF NOT EXISTS `teacher_agent_conversation` (
+  `ConversationId` int NOT NULL AUTO_INCREMENT,
+  `HubId` int NOT NULL,
+  `UserId` int NOT NULL,
+  `Title` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'New Conversation',
+  `CreatedDate` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `UpdatedDate` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`ConversationId`),
+  KEY `idx_taconv_hub_user` (`HubId`,`UserId`,`UpdatedDate`),
+  KEY `fk_taconv_user` (`UserId`),
+  CONSTRAINT `fk_taconv_hub` FOREIGN KEY (`HubId`) REFERENCES `hub` (`HubId`) ON DELETE CASCADE,
+  CONSTRAINT `fk_taconv_user` FOREIGN KEY (`UserId`) REFERENCES `user` (`UserId`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Table: teacher_agent_message
+CREATE TABLE IF NOT EXISTS `teacher_agent_message` (
+  `MessageId` int NOT NULL AUTO_INCREMENT,
+  `ConversationId` int NOT NULL,
+  `Role` enum('user','assistant') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `Content` mediumtext COLLATE utf8mb4_unicode_ci NOT NULL,
+  `PartsJson` longtext COLLATE utf8mb4_unicode_ci,
+  `CreatedDate` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`MessageId`),
+  KEY `idx_tam_conv` (`ConversationId`,`MessageId`),
+  CONSTRAINT `fk_tam_conv` FOREIGN KEY (`ConversationId`) REFERENCES `teacher_agent_conversation` (`ConversationId`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Table: teacher_clock_in
+CREATE TABLE IF NOT EXISTS `teacher_clock_in` (
+  `ClockInId` int NOT NULL AUTO_INCREMENT,
+  `HubId` int NOT NULL,
+  `ClassId` int NOT NULL,
+  `TeacherUserId` int NOT NULL,
+  `SessionDate` date NOT NULL,
+  `DayOfWeek` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `SessionStartTime` time NOT NULL,
+  `SessionEndTime` time NOT NULL,
+  `ClockInTime` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `Status` enum('OnTime','Late') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'OnTime',
+  `VerificationMethod` enum('FaceBiometric') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'FaceBiometric',
+  `IsOnline` tinyint(1) NOT NULL DEFAULT '0',
+  `MeetingProvider` varchar(40) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `MeetingRoomName` varchar(150) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `MeetingUrl` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `RecordingUrl` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `RecordingPublicId` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `RecordingDurationSec` int DEFAULT NULL,
+  `RecordedAt` datetime DEFAULT NULL,
+  `MatchDistance` decimal(5,4) DEFAULT NULL,
+  `Notes` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `CreatedDate` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`ClockInId`),
+  UNIQUE KEY `uq_teacher_session_clockin` (`ClassId`,`TeacherUserId`,`SessionDate`,`SessionStartTime`),
+  KEY `idx_tci_hub_date` (`HubId`,`SessionDate`),
+  KEY `idx_tci_teacher` (`TeacherUserId`,`SessionDate`),
+  CONSTRAINT `fk_tci_class` FOREIGN KEY (`ClassId`) REFERENCES `class` (`ClassId`) ON DELETE CASCADE,
+  CONSTRAINT `fk_tci_hub` FOREIGN KEY (`HubId`) REFERENCES `hub` (`HubId`) ON DELETE CASCADE,
+  CONSTRAINT `fk_tci_teacher` FOREIGN KEY (`TeacherUserId`) REFERENCES `user` (`UserId`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Table: teacher_leave_request
 CREATE TABLE IF NOT EXISTS `teacher_leave_request` (
@@ -387,9 +495,35 @@ CREATE TABLE IF NOT EXISTS `user` (
   `Phone` varchar(10) DEFAULT NULL,
   `IsAdmin` tinyint NOT NULL DEFAULT '0',
   `Role` enum('Teacher','Student','Admin') DEFAULT NULL,
+  `FaceDescriptor` text,
+  `FaceImageUrl` varchar(500) DEFAULT NULL,
+  `FaceImagePublicId` varchar(255) DEFAULT NULL,
+  `TelegramUserId` varchar(64) DEFAULT NULL,
+  `TelegramUsername` varchar(100) DEFAULT NULL,
   PRIMARY KEY (`UserId`),
   UNIQUE KEY `Email_UNIQUE` (`Email`)
 ) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- Table: class_online_dispatch_log
+CREATE TABLE IF NOT EXISTS `class_online_dispatch_log` (
+  `DispatchId` int NOT NULL AUTO_INCREMENT,
+  `HubId` int NOT NULL,
+  `ClassId` int NOT NULL,
+  `SessionDate` date NOT NULL,
+  `SessionStartTime` time NOT NULL,
+  `SessionEndTime` time NOT NULL,
+  `MeetingProvider` varchar(40) DEFAULT NULL,
+  `MeetingRoomName` varchar(150) DEFAULT NULL,
+  `MeetingUrl` varchar(500) NOT NULL,
+  `TelegramChatId` varchar(100) DEFAULT NULL,
+  `TelegramMessageId` varchar(100) DEFAULT NULL,
+  `SentAt` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`DispatchId`),
+  UNIQUE KEY `uq_class_session_dispatch` (`ClassId`,`SessionDate`,`SessionStartTime`),
+  KEY `idx_codl_hub_date` (`HubId`,`SessionDate`),
+  CONSTRAINT `fk_codl_class` FOREIGN KEY (`ClassId`) REFERENCES `class` (`ClassId`) ON DELETE CASCADE,
+  CONSTRAINT `fk_codl_hub` FOREIGN KEY (`HubId`) REFERENCES `hub` (`HubId`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Seed system permissions
 INSERT IGNORE INTO `permissions` (`PermissionId`, `Code`, `Description`) VALUES

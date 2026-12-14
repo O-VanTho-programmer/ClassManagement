@@ -16,6 +16,7 @@ All sample accounts use the same standard password for testing:
 | **Lead Teacher** | Sarah Jenkins | `teacher@tutordesk.edu` | `Password123!` | Teacher | Class management, student enrollment, homework creation/grading, attendance tracking |
 | **Teaching Assistant (TA)** | David Miller | `ta@tutordesk.edu` | `Password123!` | Assistant | Attendance tracking, homework grading, view classes/students, **Tuition Management** |
 | **Dedicated Cashier** | Cashier Staff | `cashier@tutordesk.edu` | `Password123!` | Assistant | **Tuition Management** (`TUITION_MANAGEMENT`), Cashier Counter portal access, offline cash collection, printable receipts |
+| **System Administrator** | System Admin | `admin@tutordesk.edu` | `Password123!` | Admin (`IsAdmin = 1`) | Standalone System Admin Console (`/admin`) & manual Cron Job triggers |
 
 ---
 
@@ -68,7 +69,8 @@ These student profiles are enrolled in Hub 10 classes (e.g. *Advanced Physics PH
 
 ## 4. Quick Testing Links
 
-- **Login Screen**: [http://localhost:3000/login](http://localhost:3000/login)
+- **Login Screen**: [http://localhost:3000/auth](http://localhost:3000/auth)
+- **System Admin Console**: [http://localhost:3000/admin](http://localhost:3000/admin)
 - **Hub Overview**: [http://localhost:3000/dashboard/hub/10](http://localhost:3000/dashboard/hub/10)
 - **Cashier Counter Portal**: [http://localhost:3000/dashboard/hub/10/cashier](http://localhost:3000/dashboard/hub/10/cashier)
 - **Class PHY-301 (Invoices & Billing Cycles)**: [http://localhost:3000/dashboard/hub/10/classes/9/invoices](http://localhost:3000/dashboard/hub/10/classes/9/invoices)

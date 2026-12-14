@@ -117,9 +117,9 @@ export default function RequestFormPage() {
                 reviewNote: reviewNote.trim() || null,
             });
             const data = res.data;
-            let msg = `Đã ${reviewModal.decision === 'Approved' ? 'chấp nhận' : 'từ chối'} đơn xin nghỉ phép.`;
+            let msg = `Leave request has been ${reviewModal.decision.toLowerCase()}.`;
             if (reviewModal.decision === 'Approved' && data.extendedDays > 0) {
-                msg += ` Cycle ${data.affectedCycleNumber} đã được gia hạn thêm +${data.extendedDays} ngày.`;
+                msg += ` Cycle ${data.affectedCycleNumber} has been extended by +${data.extendedDays} day(s).`;
             }
             showAlert(msg, 'success');
             setReviewModal(null);
@@ -273,7 +273,7 @@ export default function RequestFormPage() {
                                         {item.CompensationType === 'ExtendCycle' ? (
                                             <span className="inline-flex items-center gap-1.5 bg-indigo-50 text-indigo-800 border border-indigo-200 px-2.5 py-1 rounded-lg font-semibold">
                                                 <CalendarPlus className="w-3.5 h-3.5 text-indigo-600" />
-                                                Dời lịch học (+1 buổi)
+                                                Extend Cycle (+1 Session)
                                                 {item.Status === 'Approved' && item.ExtendedDays > 0 && (
                                                     <span className="ml-1 text-[10px] bg-indigo-600 text-white px-1.5 py-0.2 rounded-full">
                                                         Cycle {item.AffectedCycleNumber} +{item.ExtendedDays}d
@@ -283,7 +283,7 @@ export default function RequestFormPage() {
                                         ) : (
                                             <span className="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-lg font-semibold">
                                                 <CalendarClock className="w-3.5 h-3.5 text-emerald-600" />
-                                                Đề xuất dạy bù
+                                                Makeup Session
                                                 {item.ProposedMakeupDate && (
                                                     <span className="font-mono text-[11px]">
                                                         ({item.ProposedMakeupDate} {item.ProposedMakeupStartTime || ''}-{item.ProposedMakeupEndTime || ''})

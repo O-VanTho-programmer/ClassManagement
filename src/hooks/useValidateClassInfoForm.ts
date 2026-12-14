@@ -11,8 +11,7 @@ export function useValidateClassInfoForm(formData: ClassData | Omit<ClassData, '
         if (!formData.teacher) newErrors.teacher = 'Teacher is required';
         if (!formData.subject.trim()) newErrors.subject = 'Subject is required';
         if (!formData.startDate) newErrors.startDate = 'Start date is required';
-        if (!formData.endDate) newErrors.endDate = 'End date is required';
-        if (new Date(formData.startDate) >= new Date(formData.endDate)) {
+        if (formData.endDate && formData.startDate && new Date(formData.startDate) >= new Date(formData.endDate)) {
             newErrors.endDate = 'End date must be after start date';
         }
 

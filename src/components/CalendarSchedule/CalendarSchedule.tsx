@@ -28,11 +28,21 @@ export interface CalendarClickMeta {
     rect: DOMRect;
 }
 
+export interface ScheduleClockInRecord {
+    ClockInId: number;
+    ClassId: number;
+    TeacherUserId: number;
+    SessionDate: string;
+    SessionStartTime: string;
+    Status: "OnTime" | "Late";
+}
+
 type CalendarScheduleProps = {
     classes: ClassData[];
     onEventClick: (classData: ClassData, meta?: CalendarClickMeta) => void;
     isLoading?: boolean;
     leaveRequests?: ScheduleLeaveRequest[];
+    clockIns?: ScheduleClockInRecord[];
 };
 
 interface ProcessedEvent {
@@ -43,15 +53,15 @@ interface ProcessedEvent {
     makeupInfo?: ScheduleLeaveRequest;
 }
 
-const startHour = 7; // 7AM
-const endHour = 20; // 8 PM
+const DEFAULT_START_HOUR = 7; // 7 AM
+const DEFAULT_END_HOUR = 20; // 8 PM
 
 // Generates an array of 30-minute time slots (e.g., "07:00", "07:30", ... "20:00")
-const generate30MinTimeSlots = (): string[] => {
+const generate30MinTimeSlots = (startH: number, endH: number): string[] => {
     const slots: string[] = [];
-    for (let h = startHour; h <= endHour; h++) {
+    for (let h = startH; h <= endH; h++) {
         slots.push(`${h.toString().padStart(2, "0")}:00`);
-        if (h < endHour) {
+        if (h < endH) {
             slots.push(`${h.toString().padStart(2, "0")}:30`);
         }
     }
@@ -66,12 +76,17 @@ const add30Minutes = (time: string): string => {
     return `${hour.toString().padStart(2, "0")}:30`;
 };
 
-const timeToGridRow = (time: string): number => {
-    if (typeof time !== "string" || !time.includes(":")) return 1;
+const timeToMinutes = (time: string): number => {
+    if (typeof time !== "string" || !time.includes(":")) return DEFAULT_START_HOUR * 60;
     const [hour, minute] = time.split(":").map(Number);
-    const hoursFromStart = hour - startHour;
-    const minutesFromStart = hoursFromStart * 60 + minute;
-    return minutesFromStart / 30 + 1;
+    return (Number.isFinite(hour) ? hour : DEFAULT_START_HOUR) * 60 + (Number.isFinite(minute) ? minute : 0);
+};
+
+const floorTo30MinSlot = (time: string): string => {
+    const total = timeToMinutes(time);
+    const h = Math.floor(total / 60);
+    const m = total % 60 >= 30 ? 30 : 0;
+    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 };
 
 const formatHeaderDate = (date: Date): { day: string; date: string } => {
@@ -101,6 +116,7 @@ export default function CalendarSchedule({
     onEventClick,
     isLoading = false,
     leaveRequests = [],
+    clockIns = [],
 }: CalendarScheduleProps) {
     const [currentDate, setCurrentDate] = useState(new Date());
 
@@ -108,7 +124,43 @@ export default function CalendarSchedule({
     const weekDays = useMemo(() => getWeekDays(startOfWeek), [startOfWeek]);
     const today = new Date();
 
-    const timeSlots30Min = useMemo(() => generate30MinTimeSlots(), []);
+    const { effectiveStartHour, effectiveEndHour } = useMemo(() => {
+        let minH = DEFAULT_START_HOUR;
+        let maxH = DEFAULT_END_HOUR;
+
+        for (const cls of classes) {
+            if (!Array.isArray(cls.schedule)) continue;
+            for (const s of cls.schedule) {
+                if (s.startTime) {
+                    const sh = Math.floor(timeToMinutes(s.startTime) / 60);
+                    if (sh < minH) minH = Math.max(0, sh);
+                }
+                if (s.endTime) {
+                    const em = timeToMinutes(s.endTime);
+                    const eh = Math.ceil(em / 60);
+                    if (eh > maxH) maxH = Math.min(24, eh);
+                }
+            }
+        }
+
+        for (const lr of leaveRequests) {
+            if (lr.ProposedMakeupStartTime) {
+                const sh = Math.floor(timeToMinutes(lr.ProposedMakeupStartTime) / 60);
+                if (sh < minH) minH = Math.max(0, sh);
+            }
+            if (lr.ProposedMakeupEndTime) {
+                const eh = Math.ceil(timeToMinutes(lr.ProposedMakeupEndTime) / 60);
+                if (eh > maxH) maxH = Math.min(24, eh);
+            }
+        }
+
+        return { effectiveStartHour: minH, effectiveEndHour: maxH };
+    }, [classes, leaveRequests]);
+
+    const timeSlots30Min = useMemo(
+        () => generate30MinTimeSlots(effectiveStartHour, effectiveEndHour),
+        [effectiveStartHour, effectiveEndHour]
+    );
 
     const goToPreviousWeek = () => {
         setCurrentDate(
@@ -133,6 +185,15 @@ export default function CalendarSchedule({
         return map;
     }, [leaveRequests]);
 
+    const clockInMap = useMemo(() => {
+        const map = new Map<string, ScheduleClockInRecord>();
+        for (const ci of clockIns) {
+            const key = `${Number(ci.ClassId)}-${ci.SessionDate}-${ci.SessionStartTime.slice(0, 5)}`;
+            map.set(key, ci);
+        }
+        return map;
+    }, [clockIns]);
+
     // Map approved makeup sessions occurring in the visible week
     const weekDateSet = useMemo(() => {
         const map = new Map<string, string>();
@@ -151,16 +212,15 @@ export default function CalendarSchedule({
 
             for (const session of cls.schedule) {
                 const day = session.day.trim();
-                const rowStart = timeToGridRow(session.startTime);
-                const rowEnd = timeToGridRow(session.endTime);
+                const slotStartTime = floorTo30MinSlot(session.startTime);
+                const startSlotMin = timeToMinutes(slotStartTime);
+                const endMin = timeToMinutes(session.endTime);
+                const rowSpan = Math.max(1, Math.ceil((endMin - startSlotMin) / 30));
 
-                const rowSpan = rowEnd - rowStart;
-                if (rowSpan <= 0) continue;
-
-                const eventKey = `${day}-${session.startTime}`;
+                const eventKey = `${day}-${slotStartTime}`;
                 eventsMap.set(eventKey, { event: cls, session, rowSpan });
 
-                let currentTime = session.startTime;
+                let currentTime = slotStartTime;
                 for (let i = 0; i < rowSpan - 1; i++) {
                     currentTime = add30Minutes(currentTime);
                     coveredSlots.add(`${day}-${currentTime}`);
@@ -181,12 +241,13 @@ export default function CalendarSchedule({
                 const dayName = weekDateSet.get(lr.ProposedMakeupDate)!;
                 const startT = lr.ProposedMakeupStartTime.slice(0, 5);
                 const endT = lr.ProposedMakeupEndTime.slice(0, 5);
-                const rowStart = timeToGridRow(startT);
-                const rowEnd = timeToGridRow(endT);
-                const rowSpan = rowEnd - rowStart;
-                if (rowSpan <= 0) continue;
+                const slotStartT = floorTo30MinSlot(startT);
+                const rowSpan = Math.max(
+                    1,
+                    Math.ceil((timeToMinutes(endT) - timeToMinutes(slotStartT)) / 30)
+                );
 
-                const eventKey = `${dayName}-${startT}`;
+                const eventKey = `${dayName}-${slotStartT}`;
                 if (!eventsMap.has(eventKey) && !coveredSlots.has(eventKey)) {
                     const matchedClass = classes.find((c) => Number(c.id) === Number(lr.ClassId));
                     const fallbackClass: ClassData = matchedClass || {
@@ -210,7 +271,7 @@ export default function CalendarSchedule({
                         makeupInfo: lr,
                     });
 
-                    let currentTime = startT;
+                    let currentTime = slotStartT;
                     for (let i = 0; i < rowSpan - 1; i++) {
                         currentTime = add30Minutes(currentTime);
                         coveredSlots.add(`${dayName}-${currentTime}`);
@@ -317,6 +378,7 @@ export default function CalendarSchedule({
                                             const { event, session, rowSpan, isMakeup } = eventsMap.get(eventKey)!;
                                             const leaveKey = `${Number(event.id)}-${cellDateStr}-${session.startTime.slice(0, 5)}`;
                                             const leaveInfo = !isMakeup ? leaveMap.get(leaveKey) : undefined;
+                                            const clockInInfo = !isMakeup ? clockInMap.get(leaveKey) : undefined;
                                             const isApprovedLeave = leaveInfo?.Status === "Approved";
                                             const isPendingLeave = leaveInfo?.Status === "Pending";
 
@@ -329,7 +391,7 @@ export default function CalendarSchedule({
                                                     >
                                                         <div className="w-full h-full text-left p-2 overflow-hidden bg-emerald-100 border border-emerald-300 text-emerald-900 rounded-lg shadow-xs">
                                                             <span className="inline-block text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-600 text-white mb-0.5">
-                                                                Dạy bù
+                                                                Makeup
                                                             </span>
                                                             <p className="text-xs font-bold truncate">{event.name}</p>
                                                             <p className="text-xs truncate">
@@ -350,11 +412,11 @@ export default function CalendarSchedule({
                                                         <button
                                                             type="button"
                                                             disabled
-                                                            title="Buổi học đã được duyệt nghỉ phép (Disabled)"
+                                                            title="Session cancelled due to approved leave (Disabled)"
                                                             className="w-full h-full text-left p-2 overflow-hidden bg-slate-100 border border-dashed border-slate-300 text-slate-400 rounded-lg cursor-not-allowed opacity-75"
                                                         >
                                                             <span className="inline-block text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 border border-rose-200 mb-0.5">
-                                                                Đã nghỉ (Disabled)
+                                                                On Leave (Disabled)
                                                             </span>
                                                             <p className="text-xs font-bold truncate line-through">
                                                                 {event.name}
@@ -397,6 +459,11 @@ export default function CalendarSchedule({
                                                         {isPendingLeave && (
                                                             <span className="inline-block text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-500 text-white mb-0.5">
                                                                 Pending Leave
+                                                            </span>
+                                                        )}
+                                                        {clockInInfo && (
+                                                            <span className="inline-block text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-600 text-white mb-0.5 ml-0.5">
+                                                                Clocked In ({clockInInfo.Status === "OnTime" ? "On Time" : "Late"})
                                                             </span>
                                                         )}
                                                         <p className="text-xs font-bold truncate">{event.name}</p>

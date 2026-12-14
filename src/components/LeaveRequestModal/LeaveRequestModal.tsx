@@ -54,7 +54,7 @@ export default function LeaveRequestModal({
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!reason.trim()) {
-            showAlert('Vui lòng nhập lý do xin nghỉ phép.', 'error');
+            showAlert('Please enter a reason for your leave request.', 'error');
             return;
         }
 
@@ -72,11 +72,11 @@ export default function LeaveRequestModal({
                 proposedMakeupStartTime: compensationType === 'MakeupSession' && proposedMakeupStartTime ? proposedMakeupStartTime : null,
                 proposedMakeupEndTime: compensationType === 'MakeupSession' && proposedMakeupEndTime ? proposedMakeupEndTime : null,
             });
-            showAlert('Đơn xin nghỉ phép đã được gửi tới Hub Owner!', 'success');
+            showAlert('Leave request submitted to Hub Owner!', 'success');
             onSuccess?.();
             onClose();
         } catch (err: any) {
-            showAlert(err?.response?.data?.message || 'Không thể gửi đơn xin nghỉ phép.', 'error');
+            showAlert(err?.response?.data?.message || 'Failed to submit leave request.', 'error');
         } finally {
             setSubmitting(false);
         }
@@ -90,8 +90,8 @@ export default function LeaveRequestModal({
                 {/* Header */}
                 <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/80">
                     <div>
-                        <h2 className="text-lg font-bold text-slate-900">Đơn Xin Nghỉ Phép (Leave Request)</h2>
-                        <p className="text-xs text-slate-500 mt-0.5">Gửi đơn báo nghỉ buổi dạy tới Quản lý Hub</p>
+                        <h2 className="text-lg font-bold text-slate-900">Teacher Leave Request</h2>
+                        <p className="text-xs text-slate-500 mt-0.5">Submit a session leave request to the Hub Owner</p>
                     </div>
                     <button
                         type="button"
@@ -117,11 +117,11 @@ export default function LeaveRequestModal({
                         <div className="flex flex-wrap items-center gap-4 text-blue-800 pt-1">
                             <span className="inline-flex items-center gap-1.5 font-medium">
                                 <Calendar className="w-3.5 h-3.5 text-blue-600" />
-                                Ngày nghỉ: <strong>{dateStr}</strong> ({session.day})
+                                Leave Date: <strong>{dateStr}</strong> ({session.day})
                             </span>
                             <span className="inline-flex items-center gap-1.5 font-medium">
                                 <Clock className="w-3.5 h-3.5 text-blue-600" />
-                                Giờ học: <strong>{session.startTime} - {session.endTime}</strong>
+                                Session Time: <strong>{session.startTime} - {session.endTime}</strong>
                             </span>
                         </div>
                     </div>
@@ -129,7 +129,7 @@ export default function LeaveRequestModal({
                     {/* Compensation Option */}
                     <div className="space-y-2.5">
                         <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">
-                            Phương án bù buổi học
+                            Session Compensation Plan
                         </label>
 
                         <div className="grid grid-cols-1 gap-2.5">
@@ -151,10 +151,10 @@ export default function LeaveRequestModal({
                                 <div>
                                     <div className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
                                         <CalendarPlus className="w-4 h-4 text-indigo-600" />
-                                        Dời lịch học (Gia hạn kỳ hiện tại +1 buổi)
+                                        Extend Current Cycle (+1 Session)
                                     </div>
                                     <p className="text-xs text-slate-500 mt-0.5">
-                                        Khi được duyệt, ngày kết thúc kỳ học hiện tại (và ngày kết thúc lớp) sẽ tự động được dời thêm 1 buổi để đảm bảo đủ số buổi học.
+                                        When approved, the current billing cycle end date (and class end date) will automatically be extended by +1 scheduled session.
                                     </p>
                                 </div>
                             </label>
@@ -177,10 +177,10 @@ export default function LeaveRequestModal({
                                 <div>
                                     <div className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
                                         <CalendarClock className="w-4 h-4 text-emerald-600" />
-                                        Đề xuất thời gian dạy bù (Optional)
+                                        Propose Makeup Session (Optional)
                                     </div>
                                     <p className="text-xs text-slate-500 mt-0.5">
-                                        Giáo viên đề xuất ngày và khung giờ dạy bù thay thế (không bắt buộc điền ngay).
+                                        Optionally propose an alternative date and time slot for a makeup class.
                                     </p>
                                 </div>
                             </label>
@@ -190,10 +190,10 @@ export default function LeaveRequestModal({
                     {/* Optional Makeup Inputs */}
                     {compensationType === 'MakeupSession' && (
                         <div className="p-4 rounded-xl bg-emerald-50/50 border border-emerald-200 space-y-3">
-                            <p className="text-xs font-bold text-emerald-900">Thông tin đề xuất dạy bù (Tùy chọn)</p>
+                            <p className="text-xs font-bold text-emerald-900">Proposed Makeup Schedule (Optional)</p>
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                 <div>
-                                    <label className="block text-[11px] font-medium text-slate-600 mb-1">Ngày dạy bù</label>
+                                    <label className="block text-[11px] font-medium text-slate-600 mb-1">Makeup Date</label>
                                     <input
                                         type="date"
                                         value={proposedMakeupDate}
@@ -202,7 +202,7 @@ export default function LeaveRequestModal({
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-[11px] font-medium text-slate-600 mb-1">Giờ bắt đầu</label>
+                                    <label className="block text-[11px] font-medium text-slate-600 mb-1">Start Time</label>
                                     <input
                                         type="time"
                                         value={proposedMakeupStartTime}
@@ -211,7 +211,7 @@ export default function LeaveRequestModal({
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-[11px] font-medium text-slate-600 mb-1">Giờ kết thúc</label>
+                                    <label className="block text-[11px] font-medium text-slate-600 mb-1">End Time</label>
                                     <input
                                         type="time"
                                         value={proposedMakeupEndTime}
@@ -226,14 +226,14 @@ export default function LeaveRequestModal({
                     {/* Reason */}
                     <div>
                         <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                            Lý do xin nghỉ phép *
+                            Reason for Leave *
                         </label>
                         <textarea
                             rows={3}
                             required
                             value={reason}
                             onChange={(e) => setReason(e.target.value)}
-                            placeholder="Nhập lý do xin nghỉ (ví dụ: Bận công tác đột xuất, lý do sức khỏe...)"
+                            placeholder="Enter your reason for requesting leave (e.g., family emergency, medical appointment)..."
                             className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
                         />
                     </div>
@@ -245,7 +245,7 @@ export default function LeaveRequestModal({
                             onClick={onClose}
                             className="px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer"
                         >
-                            Hủy
+                            Cancel
                         </button>
                         <button
                             type="submit"
@@ -253,7 +253,7 @@ export default function LeaveRequestModal({
                             className="inline-flex items-center gap-2 px-5 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm transition-colors disabled:opacity-50 cursor-pointer"
                         >
                             {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                            Gửi đơn xin nghỉ phép
+                            Submit Leave Request
                         </button>
                     </div>
                 </form>

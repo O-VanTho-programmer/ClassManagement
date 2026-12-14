@@ -218,8 +218,8 @@ export default function SubmissionDetailsModal({
                                 <div className="flex items-start gap-3 p-4 bg-amber-50 border border-amber-300 rounded-lg text-amber-800">
                                     <AlertTriangle size={20} className="mt-0.5 flex-shrink-0 text-amber-500" />
                                     <div>
-                                        <p className="font-semibold text-sm">Ảnh mờ – Yêu cầu giáo viên chấm tay</p>
-                                        <p className="text-xs mt-0.5 text-amber-700">AI đã phát hiện ảnh không đọc được khi chấm hàng loạt. Vui lòng chấm thủ công.</p>
+                                        <p className="font-semibold text-sm">Blurry Image — Manual Grading Required</p>
+                                        <p className="text-xs mt-0.5 text-amber-700">AI detected unreadable handwriting/image during batch grading. Please grade manually.</p>
                                     </div>
                                 </div>
                             ) : <></>}

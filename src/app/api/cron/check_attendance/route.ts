@@ -28,13 +28,19 @@ export async function GET(req: NextRequest) {
                 cs.ClassId,
                 cs.StudentId
             FROM class_student cs
-            WHERE cs.ClassId IN (SELECT ClassId FROM schedule WHERE DayOfWeek = ?)
+            WHERE cs.ClassId IN (
+                SELECT s.ClassId
+                FROM schedule s
+                INNER JOIN class c ON s.ClassId = c.ClassId
+                WHERE s.DaysOfWeek = ?
+                  AND c.Status = 'Active'
+            )
             AND NOT EXISTS (
                 SELECT 1 
                 FROM record_attendance ra 
                 WHERE ra.StudentId = cs.StudentId 
                 AND ra.ClassId = cs.ClassId 
-                AND ra.AttendanceDate = ?
+                AND DATE(ra.AttendanceDate) = ?
             )
         `;
 

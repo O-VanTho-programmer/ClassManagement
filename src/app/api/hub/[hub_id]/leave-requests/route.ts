@@ -181,8 +181,8 @@ export async function POST(
 
       const compLabel =
         compensationType === "ExtendCycle"
-          ? "Dời lịch học (Gia hạn kỳ hiện tại +1 buổi)"
-          : `Đề xuất lịch dạy bù${proposedMakeupDate ? ` (${proposedMakeupDate}${proposedMakeupStartTime ? ` ${proposedMakeupStartTime}-${proposedMakeupEndTime || ""}` : ""})` : ""}`;
+          ? "Extend Current Cycle (+1 Session)"
+          : `Proposed Makeup Session${proposedMakeupDate ? ` (${proposedMakeupDate}${proposedMakeupStartTime ? ` ${proposedMakeupStartTime}-${proposedMakeupEndTime || ""}` : ""})` : ""}`;
 
       if (ownerIds.length > 0) {
         await dispatchNotification({

@@ -1,9 +1,8 @@
-import { GoogleGenerativeAI, SchemaType, Schema } from "@google/generative-ai";
+import { SchemaType, Schema } from "@google/generative-ai";
+import { generateContentWithFallback } from "@/lib/ai/geminiFallback";
 import { NextResponse } from "next/server";
 import mammoth from "mammoth";
 import { checkPermission, PERMISSIONS } from "@/lib/permissions";
-
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
 
 const gradingSchema: Schema = {
     description: "Grading result with detailed breakdown per question, including image readability assessment",
@@ -75,13 +74,10 @@ export async function POST(req: Request) {
             return NextResponse.json({ message: "Missing data or invalid image format" }, { status: 400 });
         }
 
-        const model = genAI.getGenerativeModel({
-            model: "gemini-3.1-flash-lite",
-            generationConfig: {
-                responseMimeType: "application/json",
-                responseSchema: gradingSchema,
-            },
-        });
+        const singleGenerationConfig = {
+            responseMimeType: "application/json",
+            responseSchema: gradingSchema,
+        };
 
         const promptText = `
             You are a strict but fair teaching assistant grading student homework.
@@ -156,7 +152,11 @@ export async function POST(req: Request) {
             return NextResponse.json({ message: "No valid images provided" }, { status: 400 });
         }
 
-        const result = await model.generateContent([promptText, ...validImageParts]);
+        const { result } = await generateContentWithFallback({
+            apiKey: process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY || "",
+            parts: [promptText, ...validImageParts],
+            generationConfig: singleGenerationConfig,
+        });
         const response = await result.response;
         const jsonResponse = JSON.parse(response.text());
 

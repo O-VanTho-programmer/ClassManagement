@@ -8,10 +8,10 @@ export async function loadModelFaceApi() {
             faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
             faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
         ]);
-        console.log("Face API models đã tải xong!");
+        console.log("Face API models loaded successfully!");
         return true;
     } catch (error) {
-        console.error("Lỗi khi tải Face API models:", error);
+        console.error("Failed to load Face API models:", error);
         return false;
     }
 }

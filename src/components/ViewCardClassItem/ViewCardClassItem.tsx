@@ -52,7 +52,7 @@ export default function ViewCardClassItem({ classData, onLinkToClassDetail }: Vi
 
                 <div className="flex items-center space-x-2">
                     <UsersIcon className="w-5 h-5 text-yellow-500" />
-                    <span>Class Size: <span className="font-semibold">{classData.studentCount} học sinh</span></span>
+                    <span>Class Size: <span className="font-semibold">{classData.studentCount} {classData.studentCount === 1 ? 'student' : 'students'}</span></span>
                 </div>
 
                 <div className="flex items-center space-x-2">

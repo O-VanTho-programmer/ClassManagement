@@ -12,8 +12,8 @@ export default function Login() {
   const [loading, setLoading] = useState<boolean>(false);
 
   const [username, setUsername] = useState<string>("");
-  const [email, setEmail] = useState<string>("vantho@gmail.com");
-  const [password, setPassword] = useState<string>("123");
+  const [email, setEmail] = useState<string>("teacher@tutordesk.edu");
+  const [password, setPassword] = useState<string>("Password123!");
   const [confirmPassword, setConfirmPassword] = useState<string>("");
 
   const handleSubmit = async (e: FormEvent) => {
@@ -40,10 +40,10 @@ export default function Login() {
           });
 
           showAlert(res.data.message, "success");
-          window.location.href = '/dashboard/hub';
+          window.location.href = res.data?.user?.isAdmin ? '/admin' : '/dashboard/hub';
 
         } catch (error: any) {
-          if (error.response) { 
+          if (error.response) {
             showAlert(error.response.data.message, "error");
           } else {
             showAlert("Something went wrong", "error");

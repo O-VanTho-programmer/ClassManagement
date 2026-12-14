@@ -31,9 +31,10 @@ export async function POST(req: Request) {
         console.log('Creating token with payload:', tokenPayload);
         const token = await signToken(tokenPayload);
         console.log('Generated token:', token);
+        const isAdmin = Boolean(user.IsAdmin) || user.Role === "Admin";
         const res = NextResponse.json({
             message: "Login successfully!",
-            user: { id: user.UserId, email: user.Email, username: user.Name, role: user.Role }
+            user: { id: user.UserId, email: user.Email, username: user.Name, role: user.Role, isAdmin }
         }, { status: 200 });
 
         res.cookies.set('token', token, {

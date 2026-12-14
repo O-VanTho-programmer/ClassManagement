@@ -223,7 +223,7 @@ export default function StudentContactsModal({
                                     className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
                                 >
                                     <option value="Email">Email</option>
-                                    <option value="Phone">Phone (SĐT)</option>
+                                    <option value="Phone">Phone</option>
                                 </select>
                             </div>
                             <div className="sm:col-span-2">

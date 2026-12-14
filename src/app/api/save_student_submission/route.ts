@@ -4,6 +4,7 @@ import { checkPermission, PERMISSIONS } from "@/lib/permissions";
 import type { PoolConnection } from "mysql2/promise";
 import { deleteCloudImage } from "@/lib/cloudinary/cloudinary";
 import { dispatchNotification } from "@/lib/notifications";
+import { checkAndTriggerAgentAutoGrading } from "@/lib/agent/autoGradingEngine";
 
 
 export async function POST(req: Request) {
@@ -125,6 +126,19 @@ export async function POST(req: Request) {
             } catch (errNotif) {
                 console.error("Error dispatching submission notification:", errNotif);
             }
+        }
+
+        // Check Teacher AI Agent threshold rule (N ungraded submissions -> auto-grade)
+        try {
+            const [chRow]: any[] = await connection.query(
+                "SELECT ClassHomeworkId FROM student_homework WHERE StudentHomeworkId = ?",
+                [studentHomeworkId]
+            );
+            if (chRow.length > 0) {
+                await checkAndTriggerAgentAutoGrading(Number(chRow[0].ClassHomeworkId));
+            }
+        } catch (agentErr) {
+            console.error("Error in Agent auto-grading hook:", agentErr);
         }
 
         return NextResponse.json({ message: "Success" }, { status: 200 });

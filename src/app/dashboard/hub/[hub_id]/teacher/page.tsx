@@ -6,7 +6,7 @@ import SearchBar from "@/components/SearchBar/SearchBar";
 import TeacherListTable from "@/components/TeacherListTable/TeacherListTable";
 import { useGetTeachersWorkload } from "@/hooks/useGetTeacherWorkload";
 import { useHasPermission } from "@/hooks/useHasPermission";
-import { UserPlus } from "lucide-react";
+import { ClipboardCheck, ScanFace, UserPlus } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
@@ -50,7 +50,21 @@ export default function TeacherPage() {
                     onChange={(e) => setSearchTerm(e.target.value)}
                 />
 
-                <Button style={!canEditMember ? 'disable' : ''} onClick={handleGoToManageMember} color="blue" icon={UserPlus} title="Add & Permission" />
+                <div className="flex items-center gap-3">
+                    <Button
+                        onClick={() => router.push(`/dashboard/hub/${hub_id}/teacher/clock_in`)}
+                        color="white"
+                        icon={ClipboardCheck}
+                        title="Clock-In Attendance"
+                    />
+                    <Button
+                        onClick={() => router.push(`/dashboard/hub/${hub_id}/teacher/face_security`)}
+                        color="white"
+                        icon={ScanFace}
+                        title="Face Biometrics"
+                    />
+                    <Button style={!canEditMember ? 'disable' : ''} onClick={handleGoToManageMember} color="blue" icon={UserPlus} title="Add & Permission" />
+                </div>
             </div>
 
             {/* Main Content Table */}
