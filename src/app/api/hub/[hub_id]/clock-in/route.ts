@@ -145,9 +145,9 @@ export async function POST(
       );
     }
 
-    // 3. Enforce 30-minute pre-class window & session end boundary
-    const sessionStart = new Date(`${sessionDate}T${sessionStartTime}:00`);
-    const sessionEnd = new Date(`${sessionDate}T${sessionEndTime}:00`);
+    // 3. Enforce 30-minute pre-class window & session end boundary (Vietnam UTC+7)
+    const sessionStart = new Date(`${sessionDate}T${sessionStartTime}:00+07:00`);
+    const sessionEnd = new Date(`${sessionDate}T${sessionEndTime}:00+07:00`);
     if (isNaN(sessionStart.getTime()) || isNaN(sessionEnd.getTime())) {
       return NextResponse.json({ message: "Invalid session date or time format." }, { status: 400 });
     }

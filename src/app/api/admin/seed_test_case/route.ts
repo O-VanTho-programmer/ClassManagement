@@ -29,17 +29,35 @@ const CALCULUS_CONTENT = `<p>Complete all 4 questions below and upload a clear p
   <li>Compute the determinant of <code>[[3, 2], [1, 4]]</code>.</li>
 </ol>`;
 
+function getVietnamDateParts(date: Date) {
+  const formatter = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+  const parts = formatter.formatToParts(date);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value || "00";
+  const year = get("year");
+  const month = get("month");
+  const day = get("day");
+  const hourNum = Number(get("hour")) % 24;
+  const hour = String(hourNum).padStart(2, "0");
+  const minute = get("minute");
+  const ymd = `${year}-${month}-${day}`;
+  const dayOfWeek = dayNames[new Date(`${ymd}T12:00:00Z`).getUTCDay()];
+  return { ymd, hms: `${hour}:${minute}:00`, dayOfWeek };
+}
+
 function formatLocalYMD(date: Date): string {
-  const yyyy = date.getFullYear();
-  const mm = String(date.getMonth() + 1).padStart(2, "0");
-  const dd = String(date.getDate()).padStart(2, "0");
-  return `${yyyy}-${mm}-${dd}`;
+  return getVietnamDateParts(date).ymd;
 }
 
 function formatLocalHMS(date: Date): string {
-  const hh = String(date.getHours()).padStart(2, "0");
-  const mm = String(date.getMinutes()).padStart(2, "0");
-  return `${hh}:${mm}:00`;
+  return getVietnamDateParts(date).hms;
 }
 
 export async function POST(req: NextRequest) {
@@ -169,24 +187,20 @@ export async function POST(req: NextRequest) {
     // =========================================================================
     if (testCase === "teacher_clock_in") {
       const className = STATIC_SANDBOX_CLASSES.teacher_clock_in.name;
-      const todayYMD = formatLocalYMD(now);
-      const todayDayOfWeek = dayNames[now.getDay()];
+      const vnNow = getVietnamDateParts(now);
+      const todayYMD = vnNow.ymd;
+      const todayDayOfWeek = vnNow.dayOfWeek;
 
-      let startDt = new Date(now.getTime() + 20 * 60 * 1000);
-      let endDt: Date;
+      const startDt = new Date(now.getTime() + 20 * 60 * 1000);
+      const endDt = new Date(startDt.getTime() + 90 * 60 * 1000);
+      let startTimeHMS = formatLocalHMS(startDt);
+      let endTimeHMS = formatLocalHMS(endDt);
       if (formatLocalYMD(startDt) !== todayYMD) {
-        // Clamp late-night runs onto today's date
-        startDt = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 35, 0);
-        endDt = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 0);
-      } else {
-        endDt = new Date(startDt.getTime() + 90 * 60 * 1000);
-        if (formatLocalYMD(endDt) !== todayYMD) {
-          endDt = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 0);
-        }
+        startTimeHMS = "23:35:00";
+        endTimeHMS = "23:59:00";
+      } else if (formatLocalYMD(endDt) !== todayYMD) {
+        endTimeHMS = "23:59:00";
       }
-
-      const startTimeHMS = formatLocalHMS(startDt);
-      const endTimeHMS = formatLocalHMS(endDt);
       const dueDateStr = formatLocalYMD(
         new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000)
       );
@@ -285,23 +299,20 @@ export async function POST(req: NextRequest) {
         typeof body?.telegramChatId === "string" && body.telegramChatId.trim()
           ? body.telegramChatId.trim()
           : "-100999888777";
-      const todayYMD = formatLocalYMD(now);
-      const todayDayOfWeek = dayNames[now.getDay()];
+      const vnNow = getVietnamDateParts(now);
+      const todayYMD = vnNow.ymd;
+      const todayDayOfWeek = vnNow.dayOfWeek;
 
-      let startDt = new Date(now.getTime() + 12 * 60 * 1000);
-      let endDt: Date;
+      const startDt = new Date(now.getTime() + 12 * 60 * 1000);
+      const endDt = new Date(startDt.getTime() + 90 * 60 * 1000);
+      let startTimeHMS = formatLocalHMS(startDt);
+      let endTimeHMS = formatLocalHMS(endDt);
       if (formatLocalYMD(startDt) !== todayYMD) {
-        startDt = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 40, 0);
-        endDt = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 0);
-      } else {
-        endDt = new Date(startDt.getTime() + 90 * 60 * 1000);
-        if (formatLocalYMD(endDt) !== todayYMD) {
-          endDt = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 0);
-        }
+        startTimeHMS = "23:40:00";
+        endTimeHMS = "23:59:00";
+      } else if (formatLocalYMD(endDt) !== todayYMD) {
+        endTimeHMS = "23:59:00";
       }
-
-      const startTimeHMS = formatLocalHMS(startDt);
-      const endTimeHMS = formatLocalHMS(endDt);
       const tuition = 1500000;
       const targetStudents = sandbox.students.slice(0, 4);
 
