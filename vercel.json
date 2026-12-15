@@ -20,7 +20,7 @@
       "requestMethod": "GET"
     },
     "send-online-links": {
-      "schedule": "*/5 * * * *",
+      "schedule": "*/15 * * * *",
       "timezone": "Asia/Ho_Chi_Minh",
       "path": "/api/cron/send_online_links",
       "requestMethod": "GET"

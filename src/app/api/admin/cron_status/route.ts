@@ -83,7 +83,7 @@ export async function GET() {
             title: "15-Minute Pre-Class Online Link Dispatcher",
             endpoint: "/api/cron/send_online_links",
             method: "GET",
-            schedule: "*/5 * * * *",
+            schedule: "*/15 * * * *",
             timezone: "Asia/Ho_Chi_Minh",
             category: "Telegram",
             description:

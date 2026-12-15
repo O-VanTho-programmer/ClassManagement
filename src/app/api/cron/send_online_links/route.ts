@@ -90,8 +90,9 @@ export async function GET(req: NextRequest) {
       const startMinutes = timeStringToMinutes(row.StartHM);
       const diffMinutes = startMinutes - currentMinutes;
 
-      // Dispatch window: from 15 minutes before start up to 5 minutes after start
-      if (diffMinutes > 15 || diffMinutes < -5) {
+      // Dispatch window: from 25 minutes before start up to 5 minutes after start
+      // (accommodates Vercel Hobby's 15-minute schedule cadence & jitter; idempotency log prevents duplicates)
+      if (diffMinutes > 25 || diffMinutes < -5) {
         continue;
       }
 
