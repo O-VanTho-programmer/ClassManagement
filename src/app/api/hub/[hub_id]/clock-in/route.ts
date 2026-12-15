@@ -145,9 +145,20 @@ export async function POST(
       );
     }
 
-    // 3. Enforce 30-minute pre-class window & session end boundary (Vietnam UTC+7)
-    const sessionStart = new Date(`${sessionDate}T${sessionStartTime}:00+07:00`);
-    const sessionEnd = new Date(`${sessionDate}T${sessionEndTime}:00+07:00`);
+    // 3. Enforce 30-minute pre-class window & session end boundary (dynamic client offset, fallback +07:00)
+    const rawOffset = Number(body?.timezoneOffsetMinutes);
+    const offsetMinutes =
+      Number.isFinite(rawOffset) && rawOffset >= -720 && rawOffset <= 840
+        ? Math.round(rawOffset)
+        : 420;
+    const sign = offsetMinutes >= 0 ? "+" : "-";
+    const absOffset = Math.abs(offsetMinutes);
+    const offsetStr = `${sign}${String(Math.floor(absOffset / 60)).padStart(2, "0")}:${String(
+      absOffset % 60
+    ).padStart(2, "0")}`;
+
+    const sessionStart = new Date(`${sessionDate}T${sessionStartTime}:00${offsetStr}`);
+    const sessionEnd = new Date(`${sessionDate}T${sessionEndTime}:00${offsetStr}`);
     if (isNaN(sessionStart.getTime()) || isNaN(sessionEnd.getTime())) {
       return NextResponse.json({ message: "Invalid session date or time format." }, { status: 400 });
     }

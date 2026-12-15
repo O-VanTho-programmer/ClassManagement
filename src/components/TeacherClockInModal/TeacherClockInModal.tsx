@@ -169,6 +169,7 @@ export default function TeacherClockInModal({
                 openOnlineClass: openOnline,
                 meetingProvider: openOnline ? meetingProvider : undefined,
                 customMeetingUrl: openOnline && meetingProvider === 'custom' ? customMeetingUrl.trim() : undefined,
+                timezoneOffsetMinutes: -new Date().getTimezoneOffset(),
             });
             showAlert(res.data?.message || 'Clock-in recorded successfully!', 'success');
             await fetchClockInStatus();

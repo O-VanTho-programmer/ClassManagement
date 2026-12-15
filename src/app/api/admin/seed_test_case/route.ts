@@ -29,9 +29,22 @@ const CALCULUS_CONTENT = `<p>Complete all 4 questions below and upload a clear p
   <li>Compute the determinant of <code>[[3, 2], [1, 4]]</code>.</li>
 </ol>`;
 
-function getVietnamDateParts(date: Date) {
+function resolveSafeTimeZone(raw?: unknown): string {
+  const candidate = typeof raw === "string" ? raw.trim() : "";
+  if (candidate) {
+    try {
+      Intl.DateTimeFormat("en-CA", { timeZone: candidate }).format(new Date());
+      return candidate;
+    } catch {
+      // Fallback to Vietnam timezone if invalid IANA string
+    }
+  }
+  return "Asia/Ho_Chi_Minh";
+}
+
+function getDatePartsInTimeZone(date: Date, timeZone = "Asia/Ho_Chi_Minh") {
   const formatter = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Ho_Chi_Minh",
+    timeZone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -52,12 +65,12 @@ function getVietnamDateParts(date: Date) {
   return { ymd, hms: `${hour}:${minute}:00`, dayOfWeek };
 }
 
-function formatLocalYMD(date: Date): string {
-  return getVietnamDateParts(date).ymd;
+function formatLocalYMD(date: Date, timeZone = "Asia/Ho_Chi_Minh"): string {
+  return getDatePartsInTimeZone(date, timeZone).ymd;
 }
 
-function formatLocalHMS(date: Date): string {
-  return getVietnamDateParts(date).hms;
+function formatLocalHMS(date: Date, timeZone = "Asia/Ho_Chi_Minh"): string {
+  return getDatePartsInTimeZone(date, timeZone).hms;
 }
 
 export async function POST(req: NextRequest) {
@@ -90,6 +103,7 @@ export async function POST(req: NextRequest) {
     const sandbox = await ensureAdminSandbox(auth.admin.userId);
     const origin = new URL(req.url).origin;
     const now = new Date();
+    const clientTimeZone = resolveSafeTimeZone(body?.timeZone);
 
     // =========================================================================
     // TC-03: Recurring Invoice When Passing Class Term End
@@ -187,18 +201,18 @@ export async function POST(req: NextRequest) {
     // =========================================================================
     if (testCase === "teacher_clock_in") {
       const className = STATIC_SANDBOX_CLASSES.teacher_clock_in.name;
-      const vnNow = getVietnamDateParts(now);
-      const todayYMD = vnNow.ymd;
-      const todayDayOfWeek = vnNow.dayOfWeek;
+      const clientNow = getDatePartsInTimeZone(now, clientTimeZone);
+      const todayYMD = clientNow.ymd;
+      const todayDayOfWeek = clientNow.dayOfWeek;
 
       const startDt = new Date(now.getTime() + 20 * 60 * 1000);
       const endDt = new Date(startDt.getTime() + 90 * 60 * 1000);
-      let startTimeHMS = formatLocalHMS(startDt);
-      let endTimeHMS = formatLocalHMS(endDt);
-      if (formatLocalYMD(startDt) !== todayYMD) {
+      let startTimeHMS = formatLocalHMS(startDt, clientTimeZone);
+      let endTimeHMS = formatLocalHMS(endDt, clientTimeZone);
+      if (formatLocalYMD(startDt, clientTimeZone) !== todayYMD) {
         startTimeHMS = "23:35:00";
         endTimeHMS = "23:59:00";
-      } else if (formatLocalYMD(endDt) !== todayYMD) {
+      } else if (formatLocalYMD(endDt, clientTimeZone) !== todayYMD) {
         endTimeHMS = "23:59:00";
       }
       const dueDateStr = formatLocalYMD(
@@ -299,18 +313,18 @@ export async function POST(req: NextRequest) {
         typeof body?.telegramChatId === "string" && body.telegramChatId.trim()
           ? body.telegramChatId.trim()
           : "-100999888777";
-      const vnNow = getVietnamDateParts(now);
-      const todayYMD = vnNow.ymd;
-      const todayDayOfWeek = vnNow.dayOfWeek;
+      const clientNow = getDatePartsInTimeZone(now, clientTimeZone);
+      const todayYMD = clientNow.ymd;
+      const todayDayOfWeek = clientNow.dayOfWeek;
 
       const startDt = new Date(now.getTime() + 12 * 60 * 1000);
       const endDt = new Date(startDt.getTime() + 90 * 60 * 1000);
-      let startTimeHMS = formatLocalHMS(startDt);
-      let endTimeHMS = formatLocalHMS(endDt);
-      if (formatLocalYMD(startDt) !== todayYMD) {
+      let startTimeHMS = formatLocalHMS(startDt, clientTimeZone);
+      let endTimeHMS = formatLocalHMS(endDt, clientTimeZone);
+      if (formatLocalYMD(startDt, clientTimeZone) !== todayYMD) {
         startTimeHMS = "23:40:00";
         endTimeHMS = "23:59:00";
-      } else if (formatLocalYMD(endDt) !== todayYMD) {
+      } else if (formatLocalYMD(endDt, clientTimeZone) !== todayYMD) {
         endTimeHMS = "23:59:00";
       }
       const tuition = 1500000;

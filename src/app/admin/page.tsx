@@ -603,6 +603,7 @@ export default function AdminConsolePage() {
       const res = await api.post<any>("/admin/seed_test_case", {
         testCase: "telegram_online_dispatch",
         telegramChatId: tc5ChatId.trim() || "-100999888777",
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       });
       const durationMs = Date.now() - startedAt;
       setTc5Result(res.data);
@@ -688,6 +689,7 @@ export default function AdminConsolePage() {
     try {
       const res = await api.post<any>("/admin/seed_test_case", {
         testCase: "teacher_clock_in",
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       });
       const durationMs = Date.now() - startedAt;
       const data = res.data;
