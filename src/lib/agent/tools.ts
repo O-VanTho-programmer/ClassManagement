@@ -184,7 +184,7 @@ export async function buildTeacherAgentTools(ctx: {
            INNER JOIN homework h ON ch.HomeworkId = h.HomeworkId
            LEFT JOIN student_homework sh ON ch.ClassHomeworkId = sh.ClassHomeworkId
            WHERE ch.ClassId IN (?)
-           GROUP BY ch.ClassHomeworkId
+           GROUP BY ch.ClassHomeworkId, ch.ClassId, c.Name, ch.HomeworkId, h.Title, ch.DueDate, h.AnswerKey
            ORDER BY ch.DueDate DESC, ch.ClassHomeworkId DESC
            LIMIT 25`,
           [targetIds]
@@ -302,7 +302,7 @@ export async function buildTeacherAgentTools(ctx: {
            FROM class c
            LEFT JOIN record_attendance ra ON c.ClassId = ra.ClassId
            WHERE c.ClassId IN (?)
-           GROUP BY c.ClassId`,
+           GROUP BY c.ClassId, c.Name`,
           [targetIds]
         );
 
@@ -324,7 +324,7 @@ export async function buildTeacherAgentTools(ctx: {
           gradeSql += ` AND s.Name LIKE ?`;
           gradeParams.push(`%${studentName.trim()}%`);
         }
-        gradeSql += ` GROUP BY c.ClassId, s.StudentId ORDER BY avgGrade DESC LIMIT 20`;
+        gradeSql += ` GROUP BY c.ClassId, c.Name, s.StudentId, s.Name ORDER BY avgGrade DESC LIMIT 20`;
 
         const [gradeRows]: any[] = await pool.query(gradeSql, gradeParams);
 

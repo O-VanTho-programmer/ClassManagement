@@ -143,7 +143,7 @@ export async function GET(
          WHERE ch.ClassId IN (?)
            AND sh.Status = 'Submitted'
            AND (sh.IsGraded = 0 OR sh.IsGraded IS NULL)
-         GROUP BY ch.ClassHomeworkId
+         GROUP BY ch.ClassHomeworkId, ch.ClassId, c.Name, h.Title
          HAVING ungradedCount > 0
          ORDER BY ungradedCount DESC
          LIMIT 5`,
