@@ -51,7 +51,7 @@ export async function GET(req: NextRequest) {
             FROM class_student 
             GROUP BY ClassId) AS StudentCounts ON CL.ClassId = StudentCounts.ClassId
         WHERE CL.ClassId= ?
-        GROUP BY CL.ClassId
+        GROUP BY CL.ClassId, CL.Name, CL.Status, StudentCounts.studentCount, CL.Subject, CL.Tuition, CL.TuitionType, CL.Base, CL.StartDate, CL.EndDate, CL.BillingIntervalMonths, teacher.Name, assistant.Name
         `
 
         const [rows]: any[] = await pool.query(queryGetClassById, [classId]);

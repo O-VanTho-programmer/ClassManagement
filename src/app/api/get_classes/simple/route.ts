@@ -28,12 +28,12 @@ export async function GET(req: Request) {
             SELECT 
                 CL.ClassId as id,
                 CL.Name as name,
-                CL.Status as status,
+                CL.Status as status
             FROM class as CL 
             JOIN hub_role hr ON CL.HubId = hr.HubId AND hr.UserId = ?
             WHERE 
                 CL.HubId = ? AND (CL.TeacherUserId = ? OR CL.AssistantUserId = ? OR hr.IsOwner = 1)
-            GROUP BY CL.ClassId
+            GROUP BY CL.ClassId, CL.Name, CL.Status
             ORDER BY CL.ClassId;
     `
             const [classData] = await pool.query(queryGetClass, [user.userId ,hubId, user.userId, user.userId]);
