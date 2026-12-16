@@ -183,50 +183,135 @@ export async function runBatchAutoGradingForAssignment(params: {
       --- ANSWER KEY END ---
     `;
 
-    const parts: any[] = [{ text: systemInstructions }];
-    let attachedCount = 0;
-
-    for (const sub of ungradedRows) {
-      let urls: Array<{ url: string }> = [];
+    const fetchAttachmentPart = async (url: string): Promise<any | null> => {
       try {
-        const parsed = typeof sub.UploadSubmission === "string"
-          ? JSON.parse(sub.UploadSubmission)
-          : sub.UploadSubmission;
-        if (Array.isArray(parsed)) urls = parsed;
-      } catch {
-        urls = [];
-      }
-      if (urls.length === 0) continue;
+        const response = await fetch(url, { signal: AbortSignal.timeout(10000) });
+        if (!response.ok) return null;
+        const arrayBuffer = await response.arrayBuffer();
+        const buffer = Buffer.from(arrayBuffer);
+        const urlLower = url.toLowerCase();
 
-      attachedCount++;
-      parts.push({
-        text: `\n\n=== BEGIN SUBMISSION FOR STUDENT HOMEWORK ID: ${sub.StudentHomeworkId} (${sub.StudentName}) ===`,
-      });
-
-      for (const img of urls) {
-        if (!img?.url) continue;
-        try {
-          const response = await fetch(img.url);
-          if (!response.ok) continue;
-          const arrayBuffer = await response.arrayBuffer();
-          const buffer = Buffer.from(arrayBuffer);
-          const urlLower = img.url.toLowerCase();
-
-          if (urlLower.includes(".pdf") || urlLower.includes("/pdf")) {
-            parts.push({ inlineData: { data: buffer.toString("base64"), mimeType: "application/pdf" } });
-          } else if (urlLower.includes(".docx") || urlLower.includes("/raw")) {
-            const mammothResult = await mammoth.extractRawText({ buffer });
-            parts.push({ text: `\n[Content of Student Document]:\n${mammothResult.value}\n` });
-          } else {
-            parts.push({ inlineData: { data: buffer.toString("base64"), mimeType: "image/jpeg" } });
-          }
-        } catch (err) {
-          console.error(`[AutoGradingEngine] Error fetching attachment ${img.url}:`, err);
+        if (urlLower.includes(".pdf") || urlLower.includes("/pdf")) {
+          return { inlineData: { data: buffer.toString("base64"), mimeType: "application/pdf" } };
         }
+        if (urlLower.includes(".docx") || urlLower.includes("/raw")) {
+          const mammothResult = await mammoth.extractRawText({ buffer });
+          return { text: `\n[Content of Student Document]:\n${mammothResult.value}\n` };
+        }
+        return { inlineData: { data: buffer.toString("base64"), mimeType: "image/jpeg" } };
+      } catch (err) {
+        console.error(`[AutoGradingEngine] Error fetching attachment ${url}:`, err);
+        return null;
+      }
+    };
+
+    const CHUNK_SIZE = 5;
+    let totalAttachedCount = 0;
+    let gradedCount = 0;
+    let needsReviewCount = 0;
+    let lastModelUsed: string | undefined;
+
+    for (let i = 0; i < ungradedRows.length; i += CHUNK_SIZE) {
+      const chunk = ungradedRows.slice(i, i + CHUNK_SIZE);
+      const fetchedSubs = await Promise.all(
+        chunk.map(async (sub: any) => {
+          let urls: Array<{ url: string }> = [];
+          try {
+            const parsed =
+              typeof sub.UploadSubmission === "string"
+                ? JSON.parse(sub.UploadSubmission)
+                : sub.UploadSubmission;
+            if (Array.isArray(parsed)) urls = parsed;
+          } catch {
+            urls = [];
+          }
+          const validUrls = urls.map((u) => u?.url).filter((u): u is string => Boolean(u));
+          if (validUrls.length === 0) return { sub, attachmentParts: [] as any[] };
+          const loaded = await Promise.all(validUrls.map(fetchAttachmentPart));
+          return {
+            sub,
+            attachmentParts: loaded.filter((p) => p !== null),
+          };
+        })
+      );
+
+      const parts: any[] = [{ text: systemInstructions }];
+      let chunkAttached = 0;
+
+      for (const { sub, attachmentParts } of fetchedSubs) {
+        if (attachmentParts.length === 0) continue;
+        chunkAttached++;
+        totalAttachedCount++;
+        parts.push({
+          text: `\n\n=== BEGIN SUBMISSION FOR STUDENT HOMEWORK ID: ${sub.StudentHomeworkId} (${sub.StudentName}) ===`,
+        });
+        parts.push(...attachmentParts);
+      }
+
+      if (chunkAttached === 0) continue;
+
+      const { result: aiResult, modelUsed } = await generateContentWithFallback({
+        apiKey,
+        parts,
+        timeoutMs: 30000,
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: batchGradingSchema,
+          temperature: 0,
+        },
+      });
+      lastModelUsed = modelUsed;
+      const results: any[] = JSON.parse(aiResult.response.text());
+
+      let conn: PoolConnection | undefined;
+      try {
+        conn = await pool.getConnection();
+        for (const item of results) {
+          const shId = Number(item.student_homework_id);
+          if (!shId) continue;
+
+          await conn.beginTransaction();
+          try {
+            if (item.is_readable === false) {
+              await conn.query(
+                `UPDATE student_homework SET NeedsReview = 1, IsGradedByAI = 1, IsGraded = 0 WHERE StudentHomeworkId = ?`,
+                [shId]
+              );
+              needsReviewCount++;
+            } else {
+              await conn.query(
+                `UPDATE student_homework SET Grade = ?, Feedback = ?, IsGraded = 1, IsGradedByAI = 1, NeedsReview = 0 WHERE StudentHomeworkId = ?`,
+                [item.grade ?? 0, item.feedback || "", shId]
+              );
+
+              if (Array.isArray(item.questions) && item.questions.length > 0) {
+                await conn.query(`DELETE FROM student_homework_question WHERE StudentHomeworkId = ?`, [shId]);
+                const qValues = item.questions.map((q: any) => [
+                  shId,
+                  q.question_number,
+                  q.grade,
+                  q.max_grade,
+                  q.comment || "",
+                ]);
+                await conn.query(
+                  `INSERT INTO student_homework_question (StudentHomeworkId, QuestionNumber, Grade, MaxGrade, FeedBack) VALUES ?`,
+                  [qValues]
+                );
+              }
+              gradedCount++;
+            }
+            await conn.commit();
+          } catch (txErr) {
+            await conn.rollback();
+            console.error(`[AutoGradingEngine] Failed to save grade for ${shId}:`, txErr);
+          }
+        }
+      } finally {
+        if (conn) conn.release();
       }
     }
 
-    if (attachedCount === 0) {
+    if (totalAttachedCount === 0) {
       await logAgentActivity({
         hubId,
         userId: triggeredByUserId,
@@ -246,66 +331,7 @@ export async function runBatchAutoGradingForAssignment(params: {
       };
     }
 
-    const { result: aiResult, modelUsed } = await generateContentWithFallback({
-      apiKey,
-      parts,
-      generationConfig: {
-        responseMimeType: "application/json",
-        responseSchema: batchGradingSchema,
-        temperature: 0,
-      },
-    });
-    const results: any[] = JSON.parse(aiResult.response.text());
-
-    let gradedCount = 0;
-    let needsReviewCount = 0;
-    let conn: PoolConnection | undefined;
-
-    try {
-      conn = await pool.getConnection();
-      for (const item of results) {
-        const shId = Number(item.student_homework_id);
-        if (!shId) continue;
-
-        await conn.beginTransaction();
-        try {
-          if (item.is_readable === false) {
-            await conn.query(
-              `UPDATE student_homework SET NeedsReview = 1, IsGradedByAI = 1, IsGraded = 0 WHERE StudentHomeworkId = ?`,
-              [shId]
-            );
-            needsReviewCount++;
-          } else {
-            await conn.query(
-              `UPDATE student_homework SET Grade = ?, Feedback = ?, IsGraded = 1, IsGradedByAI = 1, NeedsReview = 0 WHERE StudentHomeworkId = ?`,
-              [item.grade ?? 0, item.feedback || "", shId]
-            );
-
-            if (Array.isArray(item.questions) && item.questions.length > 0) {
-              await conn.query(`DELETE FROM student_homework_question WHERE StudentHomeworkId = ?`, [shId]);
-              const qValues = item.questions.map((q: any) => [
-                shId,
-                q.question_number,
-                q.grade,
-                q.max_grade,
-                q.comment || "",
-              ]);
-              await conn.query(
-                `INSERT INTO student_homework_question (StudentHomeworkId, QuestionNumber, Grade, MaxGrade, FeedBack) VALUES ?`,
-                [qValues]
-              );
-            }
-            gradedCount++;
-          }
-          await conn.commit();
-        } catch (txErr) {
-          await conn.rollback();
-          console.error(`[AutoGradingEngine] Failed to save grade for ${shId}:`, txErr);
-        }
-      }
-    } finally {
-      if (conn) conn.release();
-    }
+    const modelUsed = lastModelUsed;
 
     const totalProcessed = gradedCount + needsReviewCount;
 

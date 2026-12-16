@@ -9,7 +9,7 @@ import {
   executeAiGradingJob,
 } from "@/lib/agent/autoGradingEngine";
 
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 
 export async function POST(req: Request) {

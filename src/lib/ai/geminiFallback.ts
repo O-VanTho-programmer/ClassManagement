@@ -17,21 +17,27 @@ function isTransientGeminiError(err: any): boolean {
     msg.includes("high demand") ||
     msg.includes("overloaded") ||
     msg.includes("resource_exhausted") ||
-    msg.includes("temporarily unavailable")
+    msg.includes("temporarily unavailable") ||
+    msg.includes("timeout") ||
+    msg.includes("timed out") ||
+    msg.includes("aborted") ||
+    msg.includes("deadline")
   );
 }
 
 /**
  * Calls Gemini `generateContent` with automatic fallback across healthy models
- * when Google AI Studio returns transient 503/429 high-demand spikes.
+ * when Google AI Studio returns transient 503/429 high-demand spikes or stalls.
  */
 export async function generateContentWithFallback(params: {
   apiKey: string;
   parts: any[];
   generationConfig?: GenerationConfig;
   preferredModel?: string;
+  timeoutMs?: number;
 }) {
   const genAI = new GoogleGenerativeAI(params.apiKey);
+  const timeoutMs = params.timeoutMs ?? 25000;
 
   const candidates = Array.from(
     new Set(
@@ -47,14 +53,24 @@ export async function generateContentWithFallback(params: {
 
   for (let i = 0; i < candidates.length; i++) {
     const modelName = candidates[i];
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       const model = genAI.getGenerativeModel({
         model: modelName,
         generationConfig: params.generationConfig,
       });
-      const result = await model.generateContent(params.parts);
+      const result = await Promise.race([
+        model.generateContent(params.parts),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => {
+            reject(new Error(`Gemini model "${modelName}" timed out after ${timeoutMs}ms`));
+          }, timeoutMs);
+        }),
+      ]);
+      if (timer) clearTimeout(timer);
       return { result, modelUsed: modelName };
     } catch (err: any) {
+      if (timer) clearTimeout(timer);
       lastError = err;
       if (!isTransientGeminiError(err) || i === candidates.length - 1) {
         throw err;
@@ -62,7 +78,7 @@ export async function generateContentWithFallback(params: {
       console.warn(
         `[GeminiFallback] Model "${modelName}" failed (${err?.message || "transient error"}). Switching to fallback...`
       );
-      await new Promise((r) => setTimeout(r, 600));
+      await new Promise((r) => setTimeout(r, 400));
     }
   }
 

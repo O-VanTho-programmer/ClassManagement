@@ -3,6 +3,8 @@ import { generateContentWithFallback } from "@/lib/ai/geminiFallback";
 import { NextResponse } from "next/server";
 import mammoth from "mammoth";
 
+export const maxDuration = 300;
+
 const studentResultSchema: Schema = {
     type: SchemaType.OBJECT,
     properties: {

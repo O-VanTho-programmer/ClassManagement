@@ -14,7 +14,7 @@ import { dayNames } from "@/utils/dayNames";
 import { after, NextRequest, NextResponse } from "next/server";
 import type { PoolConnection } from "mysql2/promise";
 
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 const CALCULUS_ANSWER_KEY = `Mathematics & Linear Algebra Worksheet (Total: 100 points, 25 points each)
 Question 1 (25 pts): Find the derivative of f(x) = 3x^2 + 5x - 7.
