@@ -92,7 +92,7 @@ export default function OnlineSessionStudioPage() {
         streamsRef.current.forEach((s) => s.getTracks().forEach((t) => t.stop()));
         streamsRef.current = [];
         if (audioCtxRef.current) {
-            audioCtxRef.current.close().catch(() => {});
+            audioCtxRef.current.close().catch(() => { });
             audioCtxRef.current = null;
         }
         if (timerRef.current) {
@@ -151,8 +151,8 @@ export default function OnlineSessionStudioPage() {
             const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
                 ? 'video/webm;codecs=vp9,opus'
                 : MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')
-                ? 'video/webm;codecs=vp8,opus'
-                : 'video/webm';
+                    ? 'video/webm;codecs=vp8,opus'
+                    : 'video/webm';
 
             const recorder = new MediaRecorder(mixedStream, {
                 mimeType,
@@ -264,7 +264,7 @@ export default function OnlineSessionStudioPage() {
                         reject(new Error('Cloudinary upload failed.'));
                     }
                 };
-                xhr.onerror = () => reject(new Error('Network error while uploading to Cloudinary.'));
+                xhr.onerror = () => reject(new Error('Network error while uploading.'));
                 xhr.send(formData);
             });
 
@@ -275,7 +275,7 @@ export default function OnlineSessionStudioPage() {
                 recordingDurationSec: finalDuration,
             });
 
-            showAlert('Recording saved to Cloudinary successfully!', 'success');
+            showAlert('Recording saved successfully!', 'success');
             handleDiscard();
             await fetchSession();
         } catch (err: any) {
@@ -382,7 +382,7 @@ export default function OnlineSessionStudioPage() {
                 <ol className="list-decimal pl-5 text-xs text-slate-600 space-y-1">
                     <li>Click <strong>Start Recording</strong> and choose the <strong>meeting browser tab</strong>.</li>
                     <li>Tick <strong>Share tab audio</strong> so student voices are captured (your microphone is mixed in automatically).</li>
-                    <li>When class ends, click <strong>Stop</strong>, then <strong>Save Recording to Cloudinary</strong>.</li>
+                    <li>When class ends, click <strong>Stop</strong>, then <strong>Save Recording</strong>.</li>
                 </ol>
 
                 {!isRecording && !previewBlob && !uploading && (
@@ -451,7 +451,7 @@ export default function OnlineSessionStudioPage() {
                                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold cursor-pointer"
                             >
                                 <Save className="w-4 h-4" />
-                                Save Recording to Cloudinary
+                                Save Recording
                             </button>
                             <button
                                 type="button"
@@ -469,7 +469,7 @@ export default function OnlineSessionStudioPage() {
                     <div className="space-y-2">
                         <div className="flex items-center gap-2 text-sm font-semibold text-slate-700">
                             <Loader2 className="w-4 h-4 animate-spin text-indigo-600" />
-                            Uploading to Cloudinary... {uploadProgress}%
+                            Uploading... {uploadProgress}%
                         </div>
                         <div className="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
                             <div

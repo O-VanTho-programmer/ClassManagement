@@ -314,7 +314,7 @@ export default function TeacherClockInModal({
                                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px] cursor-pointer"
                                             >
                                                 <Circle className="w-3 h-3 fill-current" />
-                                                {existingClockIn.RecordingUrl ? 'Recording Studio' : 'Record & Save to Cloudinary'}
+                                                {existingClockIn.RecordingUrl ? 'Recording Studio' : 'Record & Save'}
                                             </button>
                                         </div>
                                     </div>
