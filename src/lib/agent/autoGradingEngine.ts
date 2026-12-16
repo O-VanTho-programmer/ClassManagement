@@ -61,6 +61,7 @@ export interface AutoGradingRunResult {
   totalProcessed: number;
   homeworkTitle?: string;
   className?: string;
+  modelUsed?: string;
 }
 
 /**
@@ -346,6 +347,7 @@ export async function runBatchAutoGradingForAssignment(params: {
       totalProcessed,
       homeworkTitle: hw.HomeworkTitle,
       className: hw.ClassName,
+      modelUsed,
     };
   } catch (err: any) {
     console.error("[AutoGradingEngine] Unexpected error:", err);
@@ -374,6 +376,268 @@ export interface ThresholdCheckResult {
   threshold?: number;
   reason: string;
   runResult?: AutoGradingRunResult;
+}
+
+export interface EnqueueAutoGradingResult {
+  triggered: boolean;
+  queued: boolean;
+  alreadyRunning?: boolean;
+  jobId?: number;
+  hubId?: number;
+  classId?: number;
+  triggeredByUserId?: number;
+  pendingCount?: number;
+  threshold?: number;
+  reason: string;
+}
+
+/**
+ * Fast DB-only threshold check + concurrency-safe job enqueue.
+ * Inserts a `Queued` row into `ai_grading_job` if threshold N is reached and
+ * no active job is already Queued/Running (within the last 10 minutes) for this assignment.
+ */
+export async function enqueueAgentAutoGradingIfEligible(
+  classHomeworkId: number,
+  extraCandidateUserIds: number[] = []
+): Promise<EnqueueAutoGradingResult> {
+  let lockConn: PoolConnection | undefined;
+  try {
+    const [rows]: any[] = await pool.query(
+      `SELECT 
+          ch.ClassHomeworkId,
+          ch.ClassId,
+          c.HubId,
+          c.TeacherUserId,
+          c.AssistantUserId,
+          h.AnswerKey
+       FROM class_homework ch
+       INNER JOIN class c ON ch.ClassId = c.ClassId
+       INNER JOIN homework h ON ch.HomeworkId = h.HomeworkId
+       WHERE ch.ClassHomeworkId = ?`,
+      [classHomeworkId]
+    );
+
+    if (rows.length === 0) {
+      return { triggered: false, queued: false, reason: "Class homework assignment not found." };
+    }
+    const row = rows[0];
+    if (!row.AnswerKey || !String(row.AnswerKey).trim()) {
+      return { triggered: false, queued: false, reason: "Homework has no Answer Key configured." };
+    }
+
+    const candidateSet = new Set<number>();
+    for (const rawId of [row.TeacherUserId, row.AssistantUserId, ...extraCandidateUserIds]) {
+      const id = Number(rawId);
+      if (Number.isFinite(id) && id > 0) {
+        candidateSet.add(id);
+      }
+    }
+    const candidateUserIds = Array.from(candidateSet);
+
+    if (candidateUserIds.length === 0) {
+      return { triggered: false, queued: false, reason: "No candidate teacher or admin user found for this class." };
+    }
+
+    const hubId = Number(row.HubId);
+    const classId = Number(row.ClassId);
+    let belowThresholdResult: EnqueueAutoGradingResult | null = null;
+
+    for (const userId of candidateUserIds) {
+      const config = await getOrCreateAgentConfig(hubId, userId);
+      if (!config.isEnabled || !config.canTriggerAutoGrading || !config.autoGradeEnabled) {
+        continue;
+      }
+
+      if (config.autoGradeClassIds !== null && !config.autoGradeClassIds.includes(classId)) {
+        continue;
+      }
+
+      const [countRows]: any[] = await pool.query(
+        `SELECT COUNT(*) AS pendingCount
+         FROM student_homework
+         WHERE ClassHomeworkId = ?
+           AND Status = 'Submitted'
+           AND (IsGraded = 0 OR IsGraded IS NULL)
+           AND (NeedsReview = 0 OR NeedsReview IS NULL)`,
+        [classHomeworkId]
+      );
+
+      const pendingCount = Number(countRows[0]?.pendingCount || 0);
+      if (pendingCount >= config.autoGradeThreshold) {
+        lockConn = await pool.getConnection();
+        await lockConn.beginTransaction();
+        try {
+          // Serialize concurrent submissions for the same assignment
+          await lockConn.query(
+            `SELECT ClassHomeworkId FROM class_homework WHERE ClassHomeworkId = ? FOR UPDATE`,
+            [classHomeworkId]
+          );
+
+          const [activeJobs]: any[] = await lockConn.query(
+            `SELECT JobId, Status
+             FROM ai_grading_job
+             WHERE ClassHomeworkId = ?
+               AND Status IN ('Queued', 'Running')
+               AND CreatedAt >= DATE_SUB(NOW(), INTERVAL 10 MINUTE)
+             ORDER BY JobId DESC
+             LIMIT 1`,
+            [classHomeworkId]
+          );
+
+          if (activeJobs.length > 0) {
+            const activeJob = activeJobs[0];
+            await lockConn.commit();
+            return {
+              triggered: true,
+              queued: false,
+              alreadyRunning: true,
+              jobId: Number(activeJob.JobId),
+              hubId,
+              classId,
+              triggeredByUserId: userId,
+              pendingCount,
+              threshold: config.autoGradeThreshold,
+              reason: `An AI auto-grading job (#${activeJob.JobId}) is already ${String(activeJob.Status).toLowerCase()} for this assignment.`,
+            };
+          }
+
+          const [insertRes]: any = await lockConn.query(
+            `INSERT INTO ai_grading_job (
+                HubId, ClassId, ClassHomeworkId, TriggeredByUserId,
+                TriggerSource, Status, PendingCount, Threshold
+             ) VALUES (?, ?, ?, ?, 'threshold_rule', 'Queued', ?, ?)`,
+            [hubId, classId, classHomeworkId, userId, pendingCount, config.autoGradeThreshold]
+          );
+          const jobId = Number(insertRes.insertId);
+          await lockConn.commit();
+
+          return {
+            triggered: true,
+            queued: true,
+            jobId,
+            hubId,
+            classId,
+            triggeredByUserId: userId,
+            pendingCount,
+            threshold: config.autoGradeThreshold,
+            reason: `Threshold reached (${pendingCount}/${config.autoGradeThreshold}). AI auto-grading queued in background (Job #${jobId}).`,
+          };
+        } catch (txErr) {
+          await lockConn.rollback();
+          throw txErr;
+        } finally {
+          lockConn.release();
+          lockConn = undefined;
+        }
+      }
+
+      belowThresholdResult = {
+        triggered: false,
+        queued: false,
+        triggeredByUserId: userId,
+        pendingCount,
+        threshold: config.autoGradeThreshold,
+        reason: `Pending submissions (${pendingCount}) is below threshold (${config.autoGradeThreshold}).`,
+      };
+    }
+
+    if (belowThresholdResult) {
+      return belowThresholdResult;
+    }
+
+    return {
+      triggered: false,
+      queued: false,
+      reason: "Auto-grading on threshold N is disabled in AI Agent Settings for this class.",
+    };
+  } catch (err: any) {
+    console.error("[AutoGradingHook] Error enqueuing auto-grading job:", err);
+    return {
+      triggered: false,
+      queued: false,
+      reason: err?.message || "Unexpected error enqueuing auto-grading job.",
+    };
+  }
+}
+
+/**
+ * Executes a queued `ai_grading_job` asynchronously inside Next.js `after()`.
+ * Acquires its own pool queries and safely updates job status on completion/failure.
+ */
+export async function executeAiGradingJob(jobId: number): Promise<AutoGradingRunResult | null> {
+  try {
+    const [claimRes]: any = await pool.query(
+      `UPDATE ai_grading_job
+       SET Status = 'Running', StartedAt = NOW()
+       WHERE JobId = ? AND Status = 'Queued'`,
+      [jobId]
+    );
+    if (!claimRes || claimRes.affectedRows === 0) {
+      return null;
+    }
+
+    const [jobRows]: any[] = await pool.query(
+      `SELECT JobId, HubId, ClassHomeworkId, TriggeredByUserId, TriggerSource
+       FROM ai_grading_job
+       WHERE JobId = ?
+       LIMIT 1`,
+      [jobId]
+    );
+    if (jobRows.length === 0) {
+      return null;
+    }
+
+    const job = jobRows[0];
+    const runResult = await runBatchAutoGradingForAssignment({
+      classHomeworkId: Number(job.ClassHomeworkId),
+      hubId: Number(job.HubId),
+      triggeredByUserId: Number(job.TriggeredByUserId),
+      triggerSource: job.TriggerSource === "agent_chat" ? "agent_chat" : "threshold_rule",
+    });
+
+    const finalStatus =
+      runResult.status === "success"
+        ? "Completed"
+        : runResult.status === "skipped"
+        ? "Skipped"
+        : "Failed";
+
+    await pool.query(
+      `UPDATE ai_grading_job
+       SET Status = ?,
+           GradedCount = ?,
+           NeedsReviewCount = ?,
+           ModelUsed = ?,
+           ErrorMessage = ?,
+           CompletedAt = NOW()
+       WHERE JobId = ?`,
+      [
+        finalStatus,
+        runResult.gradedCount || 0,
+        runResult.needsReviewCount || 0,
+        runResult.modelUsed || null,
+        runResult.status !== "success" ? (runResult.reason || null) : null,
+        jobId,
+      ]
+    );
+
+    return runResult;
+  } catch (err: any) {
+    console.error(`[AutoGradingJob #${jobId}] Background execution failed:`, err);
+    try {
+      await pool.query(
+        `UPDATE ai_grading_job
+         SET Status = 'Failed',
+             ErrorMessage = ?,
+             CompletedAt = NOW()
+         WHERE JobId = ?`,
+        [String(err?.message || "Unexpected background error").slice(0, 1000), jobId]
+      );
+    } catch (updateErr) {
+      console.error(`[AutoGradingJob #${jobId}] Failed to record error status:`, updateErr);
+    }
+    return null;
+  }
 }
 
 /**

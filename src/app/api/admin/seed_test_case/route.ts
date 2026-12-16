@@ -6,10 +6,15 @@ import {
   STATIC_TEST_CASES,
   type StaticTestCaseKey,
 } from "@/lib/adminSandbox";
-import { checkAndTriggerAgentAutoGrading } from "@/lib/agent/autoGradingEngine";
+import {
+  enqueueAgentAutoGradingIfEligible,
+  executeAiGradingJob,
+} from "@/lib/agent/autoGradingEngine";
 import { dayNames } from "@/utils/dayNames";
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import type { PoolConnection } from "mysql2/promise";
+
+export const maxDuration = 60;
 
 const CALCULUS_ANSWER_KEY = `Mathematics & Linear Algebra Worksheet (Total: 100 points, 25 points each)
 Question 1 (25 pts): Find the derivative of f(x) = 3x^2 + 5x - 7.
@@ -515,7 +520,13 @@ export async function POST(req: NextRequest) {
     };
 
     if (testCase === "ai_threshold_trigger") {
-      const autoTrigger = await checkAndTriggerAgentAutoGrading(classHomeworkId);
+      const autoTrigger = await enqueueAgentAutoGradingIfEligible(classHomeworkId);
+      if (autoTrigger.queued && autoTrigger.jobId) {
+        const queuedJobId = autoTrigger.jobId;
+        after(async () => {
+          await executeAiGradingJob(queuedJobId);
+        });
+      }
       return NextResponse.json(
         {
           status: "success",

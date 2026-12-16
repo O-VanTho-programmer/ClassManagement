@@ -193,6 +193,12 @@ TutorDesk / ClassHub has completed and verified its core academic, financial, se
 - [x] **Option B (AI Integration):** Added `sendClassGroupReminder` tool in `src/lib/agent/tools.ts` (gated by `canSendTelegramReminder` in `src/lib/agent/config.ts`) to send homework reminders (with unsubmitted student lists) and online links to class Telegram groups, plus `POST /api/webhooks/telegram` supporting `/start`, `/help`, `/chatid`, `/link <email>`, `/today`, and `/ask <question>` via Vercel AI SDK + Gemini in 100% English.
 - [x] Added Telegram configuration APIs (`/api/hub/[hub_id]/classes/[class_id]/telegram` & `/api/hub/[hub_id]/agent/telegram`), UI cards in Class Details and AI Agent Settings, and **TC-05** (`telegram_online_dispatch`) in the Admin Console (`/admin`).
 
+### 25. Asynchronous AI Auto-Grading (`after()` + `ai_grading_job`)
+- [x] Created `migrations/006_ai_grading_jobs.sql` (and updated `migrations/cloud_schema.sql`) adding the `ai_grading_job` table (`Queued`, `Running`, `Completed`, `Skipped`, `Failed`) for background job tracking and concurrency locking.
+- [x] Refactored `src/lib/agent/autoGradingEngine.ts` with `enqueueAgentAutoGradingIfEligible()` (fast threshold check + `SELECT ... FOR UPDATE` lock to prevent duplicate concurrent Gemini runs) and `executeAiGradingJob()` (atomic claim & background status update).
+- [x] Updated `POST /api/public/save_student_submission`, `POST /api/save_student_submission`, and `POST /api/admin/seed_test_case` (TC-02) to schedule `executeAiGradingJob(jobId)` via Next.js 15 `after()` (`waitUntil`) and return immediately without blocking the Nth student's HTTP response.
+- [x] Created `GET /api/hub/[hub_id]/agent/grading_jobs` and added live auto-polling job status indicators in **Admin Console (TC-02)** and **AI Agent Settings → Activity Log**.
+
 ---
 
 ## 🛠️ Current Work (In Progress)

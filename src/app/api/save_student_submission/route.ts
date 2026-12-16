@@ -1,10 +1,15 @@
 import pool from "@/lib/db";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { checkPermission, PERMISSIONS } from "@/lib/permissions";
 import type { PoolConnection } from "mysql2/promise";
 import { deleteCloudImage } from "@/lib/cloudinary/cloudinary";
 import { dispatchNotification } from "@/lib/notifications";
-import { checkAndTriggerAgentAutoGrading } from "@/lib/agent/autoGradingEngine";
+import {
+  enqueueAgentAutoGradingIfEligible,
+  executeAiGradingJob,
+} from "@/lib/agent/autoGradingEngine";
+
+export const maxDuration = 60;
 
 
 export async function POST(req: Request) {
@@ -128,20 +133,34 @@ export async function POST(req: Request) {
             }
         }
 
-        // Check Teacher AI Agent threshold rule (N ungraded submissions -> auto-grade)
+        // Check Teacher AI Agent threshold rule (N ungraded submissions -> enqueue async auto-grade)
+        let autoGradingQueued = false;
+        let jobId: number | null = null;
         try {
             const [chRow]: any[] = await connection.query(
                 "SELECT ClassHomeworkId FROM student_homework WHERE StudentHomeworkId = ?",
                 [studentHomeworkId]
             );
             if (chRow.length > 0) {
-                await checkAndTriggerAgentAutoGrading(Number(chRow[0].ClassHomeworkId));
+                const enqueueResult = await enqueueAgentAutoGradingIfEligible(
+                    Number(chRow[0].ClassHomeworkId)
+                );
+                if (enqueueResult.queued && enqueueResult.jobId) {
+                    autoGradingQueued = true;
+                    jobId = enqueueResult.jobId;
+                    after(async () => {
+                        await executeAiGradingJob(enqueueResult.jobId!);
+                    });
+                }
             }
         } catch (agentErr) {
             console.error("Error in Agent auto-grading hook:", agentErr);
         }
 
-        return NextResponse.json({ message: "Success" }, { status: 200 });
+        return NextResponse.json(
+            { message: "Success", autoGradingQueued, jobId },
+            { status: 200 }
+        );
 
     } catch (error: any) {
         console.error("Save Submission Error:", error);

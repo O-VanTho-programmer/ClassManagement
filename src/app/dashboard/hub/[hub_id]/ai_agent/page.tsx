@@ -58,6 +58,23 @@ interface ActivityLog {
     createdDate: string;
 }
 
+interface GradingJobItem {
+    jobId: number;
+    classId: number;
+    className: string;
+    classHomeworkId: number;
+    homeworkTitle: string;
+    status: 'Queued' | 'Running' | 'Completed' | 'Skipped' | 'Failed';
+    pendingCount: number;
+    threshold: number | null;
+    gradedCount: number;
+    needsReviewCount: number;
+    modelUsed: string | null;
+    errorMessage: string | null;
+    createdAt: string;
+    completedAt: string | null;
+}
+
 type TabKey = 'permissions' | 'automation' | 'logs';
 
 export default function TeacherAiAgentPage() {
@@ -72,6 +89,7 @@ export default function TeacherAiAgentPage() {
     const [classes, setClasses] = useState<ScopedClass[]>([]);
     const [canGradeHomework, setCanGradeHomework] = useState(false);
     const [logs, setLogs] = useState<ActivityLog[]>([]);
+    const [gradingJobs, setGradingJobs] = useState<GradingJobItem[]>([]);
     const [loadingLogs, setLoadingLogs] = useState(false);
 
     // Daily Briefing preview
@@ -103,8 +121,12 @@ export default function TeacherAiAgentPage() {
         if (!hub_id) return;
         setLoadingLogs(true);
         try {
-            const res = await api.get(`/hub/${hub_id}/agent/logs`);
-            setLogs(res.data?.logs || []);
+            const [logsRes, jobsRes] = await Promise.all([
+                api.get(`/hub/${hub_id}/agent/logs`),
+                api.get(`/hub/${hub_id}/agent/grading_jobs?limit=10`).catch(() => ({ data: { jobs: [] } })),
+            ]);
+            setLogs(logsRes.data?.logs || []);
+            setGradingJobs(jobsRes.data?.jobs || []);
         } catch {}
         finally {
             setLoadingLogs(false);
@@ -133,6 +155,18 @@ export default function TeacherAiAgentPage() {
                 .catch(() => {});
         }
     }, [fetchConfig, fetchLogs, hub_id]);
+
+    // Auto-poll background AI grading jobs while any job is Queued or Running
+    useEffect(() => {
+        const hasActiveJob = gradingJobs.some(
+            (j) => j.status === 'Queued' || j.status === 'Running'
+        );
+        if (!hasActiveJob || activeTab !== 'logs') return;
+        const timer = setInterval(() => {
+            fetchLogs();
+        }, 3000);
+        return () => clearInterval(timer);
+    }, [gradingJobs, activeTab, fetchLogs]);
 
     const handleSaveTelegramLink = async () => {
         setSavingTelegramLink(true);
@@ -592,7 +626,65 @@ export default function TeacherAiAgentPage() {
 
             {/* Tab 3: Activity Log */}
             {activeTab === 'logs' && (
-                <div className="max-w-5xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                <div className="max-w-5xl mx-auto space-y-5">
+                    {gradingJobs.length > 0 && (
+                        <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                            <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+                                <h3 className="text-sm font-bold text-slate-900">Background AI Grading Jobs</h3>
+                                <span className="text-[11px] font-medium text-slate-400">
+                                    Auto-updates while jobs are running
+                                </span>
+                            </div>
+                            <div className="divide-y divide-slate-100">
+                                {gradingJobs.map((job) => (
+                                    <div key={job.jobId} className="px-5 py-3 flex items-center justify-between gap-4">
+                                        <div className="space-y-0.5 min-w-0">
+                                            <div className="flex items-center gap-2 flex-wrap">
+                                                <span className="text-[11px] font-mono font-bold text-slate-600">
+                                                    Job #{job.jobId}
+                                                </span>
+                                                <span className="text-xs font-bold text-slate-900 truncate">
+                                                    {job.homeworkTitle}
+                                                </span>
+                                                <span className="text-[11px] text-slate-400">
+                                                    ({job.className})
+                                                </span>
+                                            </div>
+                                            <p className="text-[11px] text-slate-500">
+                                                Pending: {job.pendingCount}
+                                                {job.threshold ? ` / Threshold: ${job.threshold}` : ''}
+                                                {job.status === 'Completed' && ` · Graded: ${job.gradedCount}, Needs Review: ${job.needsReviewCount}`}
+                                                {job.errorMessage && ` · ${job.errorMessage}`}
+                                            </p>
+                                        </div>
+                                        <div className="flex items-center gap-3 shrink-0">
+                                            <span
+                                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                                                    job.status === 'Completed'
+                                                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                                        : job.status === 'Running' || job.status === 'Queued'
+                                                        ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                                                        : job.status === 'Skipped'
+                                                        ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                                                        : 'bg-rose-50 text-rose-700 border border-rose-200'
+                                                }`}
+                                            >
+                                                {(job.status === 'Queued' || job.status === 'Running') && (
+                                                    <Loader2 className="w-3 h-3 animate-spin" />
+                                                )}
+                                                {job.status}
+                                            </span>
+                                            <span className="text-[11px] text-slate-400 whitespace-nowrap">
+                                                {new Date(job.createdAt).toLocaleString()}
+                                            </span>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
+                    <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
                     <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
                         <h3 className="text-sm font-bold text-slate-900">Agent Activity Log</h3>
                         <button
@@ -644,6 +736,7 @@ export default function TeacherAiAgentPage() {
                             ))}
                         </div>
                     )}
+                    </div>
                 </div>
             )}
         </div>

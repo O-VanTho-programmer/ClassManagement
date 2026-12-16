@@ -525,6 +525,33 @@ CREATE TABLE IF NOT EXISTS `class_online_dispatch_log` (
   CONSTRAINT `fk_codl_hub` FOREIGN KEY (`HubId`) REFERENCES `hub` (`HubId`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Table: ai_grading_job
+CREATE TABLE IF NOT EXISTS `ai_grading_job` (
+  `JobId` int NOT NULL AUTO_INCREMENT,
+  `HubId` int NOT NULL,
+  `ClassId` int NOT NULL,
+  `ClassHomeworkId` int NOT NULL,
+  `TriggeredByUserId` int NOT NULL,
+  `TriggerSource` enum('threshold_rule','agent_chat','manual_retry') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'threshold_rule',
+  `Status` enum('Queued','Running','Completed','Skipped','Failed') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Queued',
+  `PendingCount` int NOT NULL DEFAULT '0',
+  `Threshold` int DEFAULT NULL,
+  `GradedCount` int NOT NULL DEFAULT '0',
+  `NeedsReviewCount` int NOT NULL DEFAULT '0',
+  `ModelUsed` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `ErrorMessage` text COLLATE utf8mb4_unicode_ci,
+  `CreatedAt` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `StartedAt` datetime DEFAULT NULL,
+  `CompletedAt` datetime DEFAULT NULL,
+  PRIMARY KEY (`JobId`),
+  KEY `idx_agj_hw_status` (`ClassHomeworkId`,`Status`),
+  KEY `idx_agj_hub_created` (`HubId`,`CreatedAt`),
+  CONSTRAINT `fk_agj_ch` FOREIGN KEY (`ClassHomeworkId`) REFERENCES `class_homework` (`ClassHomeworkId`) ON DELETE CASCADE,
+  CONSTRAINT `fk_agj_class` FOREIGN KEY (`ClassId`) REFERENCES `class` (`ClassId`) ON DELETE CASCADE,
+  CONSTRAINT `fk_agj_hub` FOREIGN KEY (`HubId`) REFERENCES `hub` (`HubId`) ON DELETE CASCADE,
+  CONSTRAINT `fk_agj_user` FOREIGN KEY (`TriggeredByUserId`) REFERENCES `user` (`UserId`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Seed system permissions
 INSERT IGNORE INTO `permissions` (`PermissionId`, `Code`, `Description`) VALUES
 (22, 'CREATE_CLASS', 'Create new classes'),

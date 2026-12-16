@@ -1,0 +1,26 @@
+-- Migration 006: Asynchronous AI Auto-Grading Jobs & Concurrency Lock
+CREATE TABLE IF NOT EXISTS `ai_grading_job` (
+  `JobId` INT NOT NULL AUTO_INCREMENT,
+  `HubId` INT NOT NULL,
+  `ClassId` INT NOT NULL,
+  `ClassHomeworkId` INT NOT NULL,
+  `TriggeredByUserId` INT NOT NULL,
+  `TriggerSource` ENUM('threshold_rule', 'agent_chat', 'manual_retry') NOT NULL DEFAULT 'threshold_rule',
+  `Status` ENUM('Queued', 'Running', 'Completed', 'Skipped', 'Failed') NOT NULL DEFAULT 'Queued',
+  `PendingCount` INT NOT NULL DEFAULT 0,
+  `Threshold` INT NULL,
+  `GradedCount` INT NOT NULL DEFAULT 0,
+  `NeedsReviewCount` INT NOT NULL DEFAULT 0,
+  `ModelUsed` VARCHAR(100) NULL,
+  `ErrorMessage` TEXT NULL,
+  `CreatedAt` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `StartedAt` DATETIME NULL,
+  `CompletedAt` DATETIME NULL,
+  PRIMARY KEY (`JobId`),
+  KEY `idx_agj_hw_status` (`ClassHomeworkId`, `Status`),
+  KEY `idx_agj_hub_created` (`HubId`, `CreatedAt`),
+  CONSTRAINT `fk_agj_hub` FOREIGN KEY (`HubId`) REFERENCES `hub` (`HubId`) ON DELETE CASCADE,
+  CONSTRAINT `fk_agj_class` FOREIGN KEY (`ClassId`) REFERENCES `class` (`ClassId`) ON DELETE CASCADE,
+  CONSTRAINT `fk_agj_ch` FOREIGN KEY (`ClassHomeworkId`) REFERENCES `class_homework` (`ClassHomeworkId`) ON DELETE CASCADE,
+  CONSTRAINT `fk_agj_user` FOREIGN KEY (`TriggeredByUserId`) REFERENCES `user` (`UserId`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

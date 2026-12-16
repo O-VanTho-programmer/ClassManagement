@@ -199,6 +199,9 @@ interface TestCaseSeedResponse {
   };
   autoTrigger?: {
     triggered: boolean;
+    queued?: boolean;
+    alreadyRunning?: boolean;
+    jobId?: number;
     triggeredByUserId?: number;
     pendingCount?: number;
     threshold?: number;
@@ -211,6 +214,15 @@ interface TestCaseSeedResponse {
       reason?: string;
     };
   };
+}
+
+interface Tc2JobStatus {
+  jobId: number;
+  status: "Queued" | "Running" | "Completed" | "Skipped" | "Failed";
+  gradedCount: number;
+  needsReviewCount: number;
+  modelUsed?: string | null;
+  errorMessage?: string | null;
 }
 
 interface TestCaseLogEntry {
@@ -256,6 +268,7 @@ export default function AdminConsolePage() {
   const [seedingCase, setSeedingCase] = useState<string | null>(null);
   const [tc1Result, setTc1Result] = useState<TestCaseSeedResponse | null>(null);
   const [tc2Result, setTc2Result] = useState<TestCaseSeedResponse | null>(null);
+  const [tc2JobStatus, setTc2JobStatus] = useState<Tc2JobStatus | null>(null);
   const [tc3Result, setTc3Result] = useState<RecurringSeedResult | null>(null);
   const [tc5ChatId, setTc5ChatId] = useState<string>("-100999888777");
   const [tc5Result, setTc5Result] = useState<any | null>(null);
@@ -454,9 +467,63 @@ export default function AdminConsolePage() {
         );
       } else {
         setTc2Result(data);
-        if (data.autoTrigger?.triggered) {
+        setTc2JobStatus(null);
+        if (data.autoTrigger?.queued && data.autoTrigger?.jobId) {
+          const targetJobId = data.autoTrigger.jobId;
+          const targetHubId = data.hubId;
+          setTc2JobStatus({
+            jobId: targetJobId,
+            status: "Queued",
+            gradedCount: 0,
+            needsReviewCount: 0,
+          });
           showAlert(
-            `Threshold reached! AI graded ${data.autoTrigger.runResult?.gradedCount ?? 0} submission(s).`,
+            `Seeded ${data.seededSubmissions} submission(s). AI Auto-Grading queued in background (Job #${targetJobId}).`,
+            "success"
+          );
+
+          let attempts = 0;
+          const pollJob = async () => {
+            attempts++;
+            try {
+              const jobRes = await api.get<{ job: Tc2JobStatus | null }>(
+                `/hub/${targetHubId}/agent/grading_jobs?jobId=${targetJobId}`
+              );
+              const job = jobRes.data?.job;
+              if (job) {
+                setTc2JobStatus(job);
+                if (
+                  job.status === "Completed" ||
+                  job.status === "Skipped" ||
+                  job.status === "Failed"
+                ) {
+                  await Promise.all([fetchCronStatus(true), fetchTestCases()]);
+                  if (job.status === "Completed") {
+                    showAlert(
+                      `Job #${job.jobId} completed: graded ${job.gradedCount} submission(s).`,
+                      "success"
+                    );
+                  } else if (job.status === "Failed") {
+                    showAlert(
+                      `Job #${job.jobId} failed: ${job.errorMessage || "Unknown error"}`,
+                      "error"
+                    );
+                  }
+                  return;
+                }
+              }
+            } catch {
+              // Ignore transient poll errors
+            }
+            if (attempts < 45) {
+              setTimeout(pollJob, 2000);
+            }
+          };
+          setTimeout(pollJob, 2000);
+        } else if (data.autoTrigger?.triggered) {
+          showAlert(
+            data.autoTrigger.reason ||
+              `Threshold reached! Job #${data.autoTrigger.jobId ?? ""} already active.`,
             "success"
           );
         } else {
@@ -1621,11 +1688,36 @@ export default function AdminConsolePage() {
                               >
                                 <span className="font-bold">
                                   {tc2Result.autoTrigger.triggered
-                                    ? "Triggered:"
+                                    ? tc2Result.autoTrigger.queued
+                                      ? "Queued (Async):"
+                                      : "Triggered:"
                                     : "Not Triggered:"}
                                 </span>{" "}
                                 {tc2Result.autoTrigger.reason}
-                                {tc2Result.autoTrigger.runResult && (
+                                {tc2JobStatus && (
+                                  <span className="ml-2 inline-flex items-center gap-1.5 font-mono font-semibold">
+                                    {(tc2JobStatus.status === "Queued" ||
+                                      tc2JobStatus.status === "Running") && (
+                                      <Loader2 className="w-3 h-3 animate-spin" />
+                                    )}
+                                    <span>
+                                      Job #{tc2JobStatus.jobId}: {tc2JobStatus.status}
+                                    </span>
+                                    {tc2JobStatus.status === "Completed" && (
+                                      <span>
+                                        (Graded: {tc2JobStatus.gradedCount}, Needs Review:{" "}
+                                        {tc2JobStatus.needsReviewCount})
+                                      </span>
+                                    )}
+                                    {tc2JobStatus.status === "Failed" &&
+                                      tc2JobStatus.errorMessage && (
+                                        <span className="text-rose-700">
+                                          — {tc2JobStatus.errorMessage}
+                                        </span>
+                                      )}
+                                  </span>
+                                )}
+                                {!tc2JobStatus && tc2Result.autoTrigger.runResult && (
                                   <span className="ml-2 font-mono">
                                     (Graded:{" "}
                                     {tc2Result.autoTrigger.runResult.gradedCount},
