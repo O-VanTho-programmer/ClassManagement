@@ -11,6 +11,7 @@ import { runBatchAutoGradingForAssignment } from "@/lib/agent/autoGradingEngine"
 import { dayNames } from "@/utils/dayNames";
 import { escapeTelegramHtml, sendTelegramMessage } from "@/lib/telegram";
 import { createOnlineMeetingRoom } from "@/lib/onlineMeeting";
+import { generateContentWithFallback } from "@/lib/ai/geminiFallback";
 
 function formatLocalYMD(date: Date): string {
   const yyyy = date.getFullYear();
@@ -21,11 +22,15 @@ function formatLocalYMD(date: Date): string {
 
 export function getEnabledToolNames(
   config: TeacherAgentConfig,
-  canGradeHomework: boolean
+  canGradeHomework: boolean,
+  extraPerms?: { canCreateHomework?: boolean; canAssignHomework?: boolean }
 ): string[] {
   const names: string[] = [];
   if (config.canReadClassesSchedule) names.push("getMyClassesAndSchedule");
   if (config.canReadHomework) names.push("getMyHomeworkAndSubmissions");
+  if (config.canReadHomework || extraPerms?.canAssignHomework) {
+    names.push("listHubHomeworkLibrary");
+  }
   if (config.canReadNotifications) names.push("getMyNotifications");
   if (config.canReadAttendanceGrades) names.push("getAttendanceAndGrades");
   if (config.canTriggerAutoGrading && canGradeHomework) {
@@ -33,6 +38,12 @@ export function getEnabledToolNames(
   }
   if (config.canDraftLeaveRequest) names.push("draftLeaveRequest");
   if (config.canSendTelegramReminder) names.push("sendClassGroupReminder");
+  if (extraPerms?.canCreateHomework) {
+    names.push("generateHomeworkAnswerKey", "draftCreateHomework");
+  }
+  if (extraPerms?.canAssignHomework) {
+    names.push("draftAssignHomework");
+  }
   return names;
 }
 
@@ -54,6 +65,16 @@ export async function buildTeacherAgentTools(ctx: {
     String(userId),
     String(hubId),
     PERMISSIONS.GRADE_HOMEWORK
+  );
+  const canCreateHomework = await hasPermission(
+    String(userId),
+    String(hubId),
+    PERMISSIONS.CREATE_HOMEWORK
+  );
+  const canAssignHomework = await hasPermission(
+    String(userId),
+    String(hubId),
+    PERMISSIONS.ASSIGN_HOMEWORK
   );
 
   const tools: Record<string, any> = {};
@@ -606,6 +627,215 @@ export async function buildTeacherAgentTools(ctx: {
           meetingUrl,
           messageId: tgRes.messageId || null,
           error: tgRes.error || null,
+        };
+      },
+    });
+  }
+
+  if (config.canReadHomework || canAssignHomework) {
+    tools.listHubHomeworkLibrary = tool({
+      description:
+        "List homework items in this hub's Homework Library (including unassigned homework) so the teacher can inspect or assign an existing homework to a class.",
+      inputSchema: z.object({
+        search: z.string().optional().describe("Optional title keyword filter"),
+      }),
+      execute: async ({ search }) => {
+        let sql = `SELECT HomeworkId AS homeworkId, Title AS title,
+                          IF(AnswerKey IS NOT NULL AND TRIM(AnswerKey) <> '', 1, 0) AS hasAnswerKey,
+                          DATE_FORMAT(CreatedDate, '%Y-%m-%d') AS createdDate
+                   FROM homework
+                   WHERE HubId = ?`;
+        const params: any[] = [hubId];
+        if (search && search.trim()) {
+          sql += ` AND Title LIKE ?`;
+          params.push(`%${search.trim()}%`);
+        }
+        sql += ` ORDER BY HomeworkId DESC LIMIT 20`;
+        const [rows]: any[] = await pool.query(sql, params);
+        return {
+          homeworks: rows.map((r: any) => ({
+            homeworkId: Number(r.homeworkId),
+            title: r.title,
+            hasAnswerKey: Boolean(r.hasAnswerKey),
+            createdDate: r.createdDate,
+          })),
+        };
+      },
+    });
+  }
+
+  if (canCreateHomework) {
+    tools.generateHomeworkAnswerKey = tool({
+      description:
+        "Use AI to generate a structured HTML answer key from the homework title and assignment content.",
+      inputSchema: z.object({
+        title: z.string().describe("Homework title"),
+        contentHtml: z.string().describe("Homework assignment content or HTML"),
+      }),
+      execute: async ({ title, contentHtml }) => {
+        const apiKey =
+          process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+        if (!apiKey || !apiKey.trim()) {
+          return { ok: false, error: "GEMINI_API_KEY is not configured." };
+        }
+        const prompt = `You are an expert educator. Given the homework title and assignment content below, generate a clear, comprehensive draft answer key in clean HTML suitable for a rich text editor (<p>, <h3>, <ol>, <ul>, <li>, <strong>). Organize by question number and show concise step-by-step solutions where helpful. Return ONLY the HTML without markdown code fences.
+
+Title: ${title}
+Assignment Content:
+${contentHtml}`;
+        const { result, modelUsed } = await generateContentWithFallback({
+          apiKey: apiKey.trim(),
+          parts: [{ text: prompt }],
+          timeoutMs: 25000,
+        });
+        const answerKeyHtml = result.response
+          .text()
+          .replace(/^```html\n?/i, "")
+          .replace(/\n?```$/, "")
+          .trim();
+
+        await logAgentActivity({
+          hubId,
+          userId,
+          eventType: "tool_call",
+          summary: `Agent generated draft AI answer key for "${title}" (${modelUsed}).`,
+        });
+
+        return { ok: true, answerKeyHtml, modelUsed };
+      },
+    });
+
+    tools.draftCreateHomework = tool({
+      description:
+        "Prepare a confirmation card to create a new homework in the Hub Library and optionally assign it to a class. Never writes to the database until the teacher clicks Confirm.",
+      inputSchema: z.object({
+        title: z.string().describe("Name/title of the homework"),
+        contentHtml: z.string().describe("Assignment questions/content (HTML or plain text)"),
+        answerKeyHtml: z.string().optional().describe("Optional Answer Key (HTML or plain text)"),
+        assignToClassName: z
+          .string()
+          .optional()
+          .describe("Optional class name to assign this homework to immediately"),
+        dueDate: z
+          .string()
+          .optional()
+          .describe("Optional YYYY-MM-DD due date when assigning to a class (defaults to 7 days from today)"),
+      }),
+      execute: async (input) => {
+        const defaultDue = formatLocalYMD(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000));
+        const normalizedContent = input.contentHtml.includes("<")
+          ? input.contentHtml
+          : `<p>${input.contentHtml.replace(/\n/g, "<br/>")}</p>`;
+        const normalizedAnswerKey = input.answerKeyHtml?.trim()
+          ? input.answerKeyHtml.includes("<")
+            ? input.answerKeyHtml
+            : `<p>${input.answerKeyHtml.replace(/\n/g, "<br/>")}</p>`
+          : "";
+
+        let matchedClass: { classId: number; name: string; subject: string } | null = null;
+        if (input.assignToClassName && input.assignToClassName.trim()) {
+          if (!canAssignHomework) {
+            return {
+              requiresConfirmation: false,
+              error: "You have CREATE_HOMEWORK permission, but not ASSIGN_HOMEWORK permission to assign it to a class.",
+            };
+          }
+          const q = input.assignToClassName.trim().toLowerCase();
+          const exact = scoped.classes.find((c) => c.name.toLowerCase() === q);
+          const partial = scoped.classes.filter((c) => c.name.toLowerCase().includes(q));
+          const hit = exact || (partial.length === 1 ? partial[0] : null);
+          if (!hit) {
+            return {
+              requiresConfirmation: false,
+              error:
+                partial.length > 1
+                  ? `Multiple classes match "${input.assignToClassName}": ${partial.map((c) => c.name).join(", ")}. Please specify the exact class name.`
+                  : `No accessible class matched "${input.assignToClassName}". Available classes: ${scoped.classes.map((c) => c.name).join(", ") || "None"}.`,
+            };
+          }
+          matchedClass = { classId: Number(hit.classId), name: hit.name, subject: hit.subject };
+        }
+
+        await logAgentActivity({
+          hubId,
+          userId,
+          eventType: "chat_action",
+          summary: `Agent drafted new homework "${input.title}"${matchedClass ? ` for class ${matchedClass.name}` : ""} (awaiting confirmation).`,
+        });
+
+        return {
+          requiresConfirmation: true,
+          draft: {
+            hubId,
+            title: input.title.trim(),
+            contentHtml: normalizedContent,
+            answerKeyHtml: normalizedAnswerKey,
+            targetClass: matchedClass,
+            assignedDate: formatLocalYMD(new Date()),
+            dueDate: input.dueDate?.trim() || defaultDue,
+          },
+        };
+      },
+    });
+  }
+
+  if (canAssignHomework) {
+    tools.draftAssignHomework = tool({
+      description:
+        "Prepare a confirmation card to assign an existing homework from the Hub Library to an accessible class with a due date. Never writes to the database until the teacher clicks Confirm.",
+      inputSchema: z.object({
+        homeworkId: z.number().int().describe("HomeworkId from listHubHomeworkLibrary"),
+        className: z.string().describe("Target class name"),
+        dueDate: z
+          .string()
+          .optional()
+          .describe("YYYY-MM-DD due date (defaults to 7 days from today)"),
+      }),
+      execute: async (input) => {
+        const [hwRows]: any[] = await pool.query(
+          "SELECT HomeworkId, Title FROM homework WHERE HomeworkId = ? AND HubId = ? LIMIT 1",
+          [input.homeworkId, hubId]
+        );
+        if (hwRows.length === 0) {
+          return {
+            requiresConfirmation: false,
+            error: `Homework #${input.homeworkId} was not found in this hub.`,
+          };
+        }
+
+        const q = input.className.trim().toLowerCase();
+        const exact = scoped.classes.find((c) => c.name.toLowerCase() === q);
+        const partial = scoped.classes.filter((c) => c.name.toLowerCase().includes(q));
+        const hit = exact || (partial.length === 1 ? partial[0] : null);
+        if (!hit) {
+          return {
+            requiresConfirmation: false,
+            error:
+              partial.length > 1
+                ? `Multiple classes match "${input.className}": ${partial.map((c) => c.name).join(", ")}. Please specify the exact class name.`
+                : `No accessible class matched "${input.className}". Available classes: ${scoped.classes.map((c) => c.name).join(", ") || "None"}.`,
+          };
+        }
+
+        const defaultDue = formatLocalYMD(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000));
+        await logAgentActivity({
+          hubId,
+          userId,
+          eventType: "chat_action",
+          summary: `Agent drafted assignment of "${hwRows[0].Title}" to ${hit.name} (awaiting confirmation).`,
+        });
+
+        return {
+          requiresConfirmation: true,
+          draft: {
+            hubId,
+            homeworkId: Number(hwRows[0].HomeworkId),
+            homeworkTitle: hwRows[0].Title,
+            classId: Number(hit.classId),
+            className: hit.name,
+            assignedDate: formatLocalYMD(new Date()),
+            dueDate: input.dueDate?.trim() || defaultDue,
+          },
         };
       },
     });

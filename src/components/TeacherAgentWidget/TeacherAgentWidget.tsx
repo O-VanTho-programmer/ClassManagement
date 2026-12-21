@@ -19,19 +19,28 @@ import {
     History,
     Trash2,
     CalendarOff,
-    Sun
+    Sun,
+    Paperclip,
+    FileText,
+    Wand2
 } from 'lucide-react';
 import api from '@/lib/axios';
+import { useUser } from '@/context/UserContext';
 import { useAlert } from '@/components/AlertProvider/AlertContext';
 import { MarkdownMessage } from './MarkdownMessage';
 
 const TOOL_DISPLAY_LABELS: Record<string, string> = {
     getMyClassesAndSchedule: 'Checked classes & schedule',
     getMyHomeworkAndSubmissions: 'Checked homework & submissions',
+    listHubHomeworkLibrary: 'Searched Homework Library',
     getMyNotifications: 'Checked notifications',
     getAttendanceAndGrades: 'Checked attendance & grades',
     triggerHomeworkAutoGrading: 'Ran AI auto-grading',
     draftLeaveRequest: 'Drafted leave request',
+    generateHomeworkAnswerKey: 'Generated AI answer key',
+    draftCreateHomework: 'Drafted new homework',
+    draftAssignHomework: 'Drafted homework assignment',
+    sendClassGroupReminder: 'Sent Telegram group reminder',
 };
 
 interface BriefingData {
@@ -70,6 +79,7 @@ interface ConversationSummary {
 export default function TeacherAgentWidget() {
     const params = useParams();
     const router = useRouter();
+    const user = useUser();
     const { showAlert } = useAlert();
     const hubId = params?.hub_id as string | undefined;
 
@@ -84,9 +94,22 @@ export default function TeacherAgentWidget() {
     const [activeConvId, setActiveConvId] = useState<number | null>(null);
     const [showHistoryDropdown, setShowHistoryDropdown] = useState(false);
 
-    // Track leave drafts already confirmed by teacher in this session
+    // Track leave & homework drafts already confirmed by teacher in this session
     const [confirmedDrafts, setConfirmedDrafts] = useState<Record<string, boolean>>({});
     const [submittingDraftId, setSubmittingDraftId] = useState<string | null>(null);
+    const [draftDueDates, setDraftDueDates] = useState<Record<string, string>>({});
+    const [draftAnswerKeys, setDraftAnswerKeys] = useState<Record<string, string>>({});
+    const [generatingKeyForCallId, setGeneratingKeyForCallId] = useState<string | null>(null);
+
+    // Track uploaded file attachment for homework creation
+    const [attachedFile, setAttachedFile] = useState<{
+        fileName: string;
+        purpose: 'assignment' | 'answer_key';
+        extractedHtml: string;
+        previewText: string;
+    } | null>(null);
+    const [uploadingFile, setUploadingFile] = useState(false);
+    const fileInputRef = useRef<HTMLInputElement | null>(null);
 
     const activeConvIdRef = useRef<number | null>(null);
     activeConvIdRef.current = activeConvId;
@@ -222,15 +245,134 @@ export default function TeacherAgentWidget() {
         }
     };
 
+    const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file || !hubId) return;
+        e.target.value = '';
+        setUploadingFile(true);
+        try {
+            const formData = new FormData();
+            formData.append('file', file);
+            const isAnswerFile = /answer|key|solution/i.test(file.name);
+            formData.append('purpose', isAnswerFile ? 'answer_key' : 'assignment');
+            const res = await api.post(`/hub/${hubId}/agent/parse_file`, formData, {
+                headers: { 'Content-Type': 'multipart/form-data' },
+            });
+            setAttachedFile({
+                fileName: res.data.fileName,
+                purpose: res.data.purpose === 'answer_key' ? 'answer_key' : 'assignment',
+                extractedHtml: res.data.extractedHtml,
+                previewText: res.data.previewText || '',
+            });
+            showAlert(`Attached "${res.data.fileName}" (${res.data.purpose === 'answer_key' ? 'Answer Key' : 'Assignment'}).`, 'success');
+        } catch (err: any) {
+            showAlert(err?.response?.data?.message || 'Failed to parse uploaded file.', 'error');
+        } finally {
+            setUploadingFile(false);
+        }
+    };
+
+    const handleGenerateKeyForDraft = async (callId: string, contentHtml: string) => {
+        setGeneratingKeyForCallId(callId);
+        try {
+            const res = await api.post('/ai/generate-answer-key-from-content', {
+                content: contentHtml,
+                hubId,
+            });
+            if (res.data?.answerKey) {
+                setDraftAnswerKeys((prev) => ({ ...prev, [callId]: res.data.answerKey }));
+                showAlert('AI generated draft answer key!', 'success');
+            }
+        } catch (err: any) {
+            showAlert(err?.response?.data?.message || 'Failed to generate AI answer key.', 'error');
+        } finally {
+            setGeneratingKeyForCallId(null);
+        }
+    };
+
+    const handleConfirmCreateHomework = async (callId: string, draft: any) => {
+        if (!user?.userId) {
+            showAlert('Unable to identify current user. Please refresh and try again.', 'error');
+            return;
+        }
+        setSubmittingDraftId(callId);
+        try {
+            const finalAnswerKey = draftAnswerKeys[callId] ?? draft.answerKeyHtml ?? '';
+            const createRes = await api.post('/new_homework', {
+                hub_id: Number(hubId),
+                title: draft.title,
+                content: draft.contentHtml,
+                answer_key: finalAnswerKey,
+                created_by_user_id: Number(user.userId),
+            });
+            const createdHomeworkId = Number(createRes.data?.homeworkId);
+
+            if (draft.targetClass?.classId && createdHomeworkId) {
+                const chosenDueDate = draftDueDates[callId] || draft.dueDate;
+                await api.post('/assign_homework', {
+                    homework_id: createdHomeworkId,
+                    class_id: Number(draft.targetClass.classId),
+                    assigned_date: draft.assignedDate,
+                    due_date: chosenDueDate,
+                });
+                showAlert(
+                    `Created "${draft.title}" and assigned to ${draft.targetClass.name}!`,
+                    'success'
+                );
+            } else {
+                showAlert(`Created "${draft.title}" in Homework Library!`, 'success');
+            }
+            setConfirmedDrafts((prev) => ({ ...prev, [callId]: true }));
+        } catch (err: any) {
+            showAlert(
+                err?.response?.data?.message || 'Failed to create or assign homework.',
+                'error'
+            );
+        } finally {
+            setSubmittingDraftId(null);
+        }
+    };
+
+    const handleConfirmAssignHomework = async (callId: string, draft: any) => {
+        setSubmittingDraftId(callId);
+        try {
+            const chosenDueDate = draftDueDates[callId] || draft.dueDate;
+            await api.post('/assign_homework', {
+                homework_id: Number(draft.homeworkId),
+                class_id: Number(draft.classId),
+                assigned_date: draft.assignedDate,
+                due_date: chosenDueDate,
+            });
+            setConfirmedDrafts((prev) => ({ ...prev, [callId]: true }));
+            showAlert(`Assigned "${draft.homeworkTitle}" to ${draft.className}!`, 'success');
+        } catch (err: any) {
+            showAlert(err?.response?.data?.message || 'Failed to assign homework.', 'error');
+        } finally {
+            setSubmittingDraftId(null);
+        }
+    };
+
     const handleSend = async (textOverride?: string) => {
-        const text = (textOverride ?? input).trim();
-        if (!text || isStreaming) return;
+        const rawText = (textOverride ?? input).trim();
+        if ((!rawText && !attachedFile) || isStreaming) return;
         if (!textOverride) setInput('');
-        await sendMessage({ text });
+
+        let finalMessage = rawText || `Here is the uploaded file: ${attachedFile?.fileName}`;
+        if (attachedFile) {
+            const tag =
+                attachedFile.purpose === 'answer_key'
+                    ? 'Attached Answer Key File'
+                    : 'Attached Assignment File';
+            finalMessage += `\n\n[${tag}: ${attachedFile.fileName}]\n${attachedFile.extractedHtml}`;
+            setAttachedFile(null);
+        }
+
+        await sendMessage({ text: finalMessage });
         setTimeout(refreshConversations, 800);
     };
 
     const quickPrompts = [
+        'Create & assign new homework',
         'Which classes am I teaching today?',
         'Are there any ungraded homework submissions?',
         'Summarize my unread notifications',
@@ -449,13 +591,149 @@ export default function TeacherAgentWidget() {
                                             m.parts.map((part: any, idx: number) => {
                                                 if (part.type === 'text') {
                                                     if (m.role === 'user') {
+                                                        const displayUserText = String(part.text || '').replace(
+                                                            /\n\n\[(Attached (?:Assignment|Answer Key) File: [^\]]+)\][\s\S]*$/,
+                                                            '\n📎 $1'
+                                                        );
                                                         return (
                                                             <div key={idx} className="whitespace-pre-wrap break-words">
-                                                                {part.text}
+                                                                {displayUserText}
                                                             </div>
                                                         );
                                                     }
                                                     return <MarkdownMessage key={idx} content={part.text} />;
+                                                }
+
+                                                // Tool UI Cards: Draft Create Homework
+                                                if (part.type === 'tool-draftCreateHomework' && part.state === 'output-available' && part.output?.requiresConfirmation) {
+                                                    const draft = part.output.draft;
+                                                    const callId = part.toolCallId || `hw-create-${idx}`;
+                                                    const isConfirmed = Boolean(confirmedDrafts[callId]);
+                                                    const activeDueDate = draftDueDates[callId] ?? draft.dueDate;
+                                                    const activeAnswerKey = draftAnswerKeys[callId] ?? draft.answerKeyHtml;
+                                                    const contentPreview = String(draft.contentHtml || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+
+                                                    return (
+                                                        <div key={idx} className="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-slate-800 space-y-2">
+                                                            <div className="flex items-center gap-1.5 font-bold text-indigo-900">
+                                                                <BookOpen className="w-4 h-4 text-indigo-600" />
+                                                                <span>Confirm New Homework</span>
+                                                            </div>
+                                                            <div className="text-[11px] space-y-1 text-slate-700">
+                                                                <div><strong>Title:</strong> {draft.title}</div>
+                                                                <div className="line-clamp-3">
+                                                                    <strong>Content:</strong> {contentPreview || '(Empty)'}
+                                                                </div>
+                                                                <div className="flex items-center justify-between gap-2">
+                                                                    <span>
+                                                                        <strong>Answer Key:</strong>{' '}
+                                                                        {activeAnswerKey ? 'Included' : 'Not set'}
+                                                                    </span>
+                                                                    {!isConfirmed && !activeAnswerKey && (
+                                                                        <button
+                                                                            type="button"
+                                                                            disabled={generatingKeyForCallId === callId}
+                                                                            onClick={() => handleGenerateKeyForDraft(callId, draft.contentHtml)}
+                                                                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-purple-100 hover:bg-purple-200 text-purple-800 font-semibold text-[10px] cursor-pointer disabled:opacity-50"
+                                                                        >
+                                                                            {generatingKeyForCallId === callId ? (
+                                                                                <Loader2 className="w-3 h-3 animate-spin" />
+                                                                            ) : (
+                                                                                <Wand2 className="w-3 h-3" />
+                                                                            )}
+                                                                            AI Generate Key
+                                                                        </button>
+                                                                    )}
+                                                                </div>
+                                                                {draft.targetClass && (
+                                                                    <>
+                                                                        <div><strong>Assign to Class:</strong> {draft.targetClass.name}</div>
+                                                                        <div className="flex items-center gap-2 pt-0.5">
+                                                                            <strong>Due Date:</strong>
+                                                                            <input
+                                                                                type="date"
+                                                                                disabled={isConfirmed}
+                                                                                value={activeDueDate}
+                                                                                onChange={(e) => setDraftDueDates((prev) => ({ ...prev, [callId]: e.target.value }))}
+                                                                                className="px-2 py-0.5 rounded border border-indigo-200 bg-white text-[11px]"
+                                                                            />
+                                                                        </div>
+                                                                    </>
+                                                                )}
+                                                            </div>
+                                                            {isConfirmed ? (
+                                                                <div className="flex items-center justify-between gap-2 pt-1">
+                                                                    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-lg">
+                                                                        <CheckCircle2 className="w-3.5 h-3.5" />
+                                                                        {draft.targetClass ? 'Created & Assigned!' : 'Created in Library!'}
+                                                                    </span>
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => router.push(`/dashboard/hub/${hubId}/homework_list`)}
+                                                                        className="text-[11px] font-bold text-indigo-700 hover:underline cursor-pointer"
+                                                                    >
+                                                                        Open Library →
+                                                                    </button>
+                                                                </div>
+                                                            ) : (
+                                                                <button
+                                                                    type="button"
+                                                                    disabled={submittingDraftId === callId}
+                                                                    onClick={() => handleConfirmCreateHomework(callId, draft)}
+                                                                    className="w-full py-1.5 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px] flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                                                                >
+                                                                    {submittingDraftId === callId && <Loader2 className="w-3 h-3 animate-spin" />}
+                                                                    {draft.targetClass ? 'Confirm & Create + Assign' : 'Confirm & Create Homework'}
+                                                                </button>
+                                                            )}
+                                                        </div>
+                                                    );
+                                                }
+
+                                                // Tool UI Cards: Draft Assign Homework
+                                                if (part.type === 'tool-draftAssignHomework' && part.state === 'output-available' && part.output?.requiresConfirmation) {
+                                                    const draft = part.output.draft;
+                                                    const callId = part.toolCallId || `hw-assign-${idx}`;
+                                                    const isConfirmed = Boolean(confirmedDrafts[callId]);
+                                                    const activeDueDate = draftDueDates[callId] ?? draft.dueDate;
+
+                                                    return (
+                                                        <div key={idx} className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-slate-800 space-y-2">
+                                                            <div className="flex items-center gap-1.5 font-bold text-emerald-900">
+                                                                <BookOpen className="w-4 h-4 text-emerald-600" />
+                                                                <span>Confirm Homework Assignment</span>
+                                                            </div>
+                                                            <div className="text-[11px] space-y-1 text-slate-700">
+                                                                <div><strong>Homework:</strong> {draft.homeworkTitle}</div>
+                                                                <div><strong>Class:</strong> {draft.className}</div>
+                                                                <div className="flex items-center gap-2 pt-0.5">
+                                                                    <strong>Due Date:</strong>
+                                                                    <input
+                                                                        type="date"
+                                                                        disabled={isConfirmed}
+                                                                        value={activeDueDate}
+                                                                        onChange={(e) => setDraftDueDates((prev) => ({ ...prev, [callId]: e.target.value }))}
+                                                                        className="px-2 py-0.5 rounded border border-emerald-200 bg-white text-[11px]"
+                                                                    />
+                                                                </div>
+                                                            </div>
+                                                            {isConfirmed ? (
+                                                                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-lg">
+                                                                    <CheckCircle2 className="w-3.5 h-3.5" /> Assigned to {draft.className}!
+                                                                </div>
+                                                            ) : (
+                                                                <button
+                                                                    type="button"
+                                                                    disabled={submittingDraftId === callId}
+                                                                    onClick={() => handleConfirmAssignHomework(callId, draft)}
+                                                                    className="w-full py-1.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                                                                >
+                                                                    {submittingDraftId === callId && <Loader2 className="w-3 h-3 animate-spin" />}
+                                                                    Confirm &amp; Assign Homework
+                                                                </button>
+                                                            )}
+                                                        </div>
+                                                    );
                                                 }
 
                                                 // Tool UI Cards
@@ -539,6 +817,26 @@ export default function TeacherAgentWidget() {
                         ))}
                     </div>
 
+                    {/* Attached File Preview Chip */}
+                    {attachedFile && (
+                        <div className="px-3 py-1.5 bg-indigo-50 border-t border-indigo-200 flex items-center justify-between gap-2 text-[11px] shrink-0">
+                            <div className="flex items-center gap-1.5 min-w-0 text-indigo-800 font-semibold">
+                                <FileText className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                                <span className="truncate">
+                                    {attachedFile.fileName} ({attachedFile.purpose === 'answer_key' ? 'Answer Key' : 'Assignment'})
+                                </span>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setAttachedFile(null)}
+                                className="p-0.5 rounded hover:bg-indigo-100 text-indigo-700 cursor-pointer"
+                                title="Remove attachment"
+                            >
+                                <X className="w-3.5 h-3.5" />
+                            </button>
+                        </div>
+                    )}
+
                     {/* Input Footer */}
                     <form
                         onSubmit={(e) => {
@@ -547,6 +845,26 @@ export default function TeacherAgentWidget() {
                         }}
                         className="p-3 bg-white border-t border-slate-200 flex items-center gap-2 shrink-0"
                     >
+                        <input
+                            ref={fileInputRef}
+                            type="file"
+                            accept=".docx,.pdf,.txt,.png,.jpg,.jpeg"
+                            onChange={handleFileUpload}
+                            className="hidden"
+                        />
+                        <button
+                            type="button"
+                            disabled={!isEnabled || isStreaming || uploadingFile}
+                            onClick={() => fileInputRef.current?.click()}
+                            title="Attach assignment or answer key (.docx, .pdf, .txt, image)"
+                            className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors disabled:opacity-40 cursor-pointer"
+                        >
+                            {uploadingFile ? (
+                                <Loader2 className="w-4 h-4 animate-spin text-indigo-600" />
+                            ) : (
+                                <Paperclip className="w-4 h-4" />
+                            )}
+                        </button>
                         <input
                             type="text"
                             value={input}
@@ -557,7 +875,7 @@ export default function TeacherAgentWidget() {
                         />
                         <button
                             type="submit"
-                            disabled={!isEnabled || isStreaming || !input.trim()}
+                            disabled={!isEnabled || isStreaming || (!input.trim() && !attachedFile)}
                             className="p-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition-colors disabled:opacity-40 cursor-pointer"
                         >
                             {isStreaming ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}

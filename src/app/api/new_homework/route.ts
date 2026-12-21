@@ -23,9 +23,12 @@ export async function POST(req: Request) {
         VALUES (?, ?, ?, ?, ?);
         `;
 
-        await pool.query(query, [hub_id, title, content, answer_key, created_by_user_id]);
+        const [result]: any = await pool.query(query, [hub_id, title, content, answer_key, created_by_user_id]);
 
-        return NextResponse.json({message: "Success"}, {status: 200});
+        return NextResponse.json(
+            { message: "Success", homeworkId: Number(result.insertId) },
+            { status: 200 }
+        );
     } catch (error) {
         console.error("Error creating homework:", error);
         return NextResponse.json({ message: "Create homework failed" }, { status: 500 });

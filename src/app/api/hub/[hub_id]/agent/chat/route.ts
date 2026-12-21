@@ -128,7 +128,20 @@ export async function POST(
       String(hubIdNum),
       PERMISSIONS.GRADE_HOMEWORK
     );
-    const enabledTools = getEnabledToolNames(config, canGradeHomework);
+    const canCreateHomework = await hasPermission(
+      String(userIdNum),
+      String(hubIdNum),
+      PERMISSIONS.CREATE_HOMEWORK
+    );
+    const canAssignHomework = await hasPermission(
+      String(userIdNum),
+      String(hubIdNum),
+      PERMISSIONS.ASSIGN_HOMEWORK
+    );
+    const enabledTools = getEnabledToolNames(config, canGradeHomework, {
+      canCreateHomework,
+      canAssignHomework,
+    });
 
     const todayIso = new Date().toISOString().split("T")[0];
     const systemPrompt = `You are "${config.agentName}", the personal AI teaching assistant for ${user.name} in Hub #${hubIdNum} (Today is ${todayIso}).
@@ -137,7 +150,15 @@ Strictly respect the teacher's active permissions:
 - Currently enabled tools: ${enabledTools.length > 0 ? enabledTools.join(", ") : "NONE (all tools are toggled OFF)"}.
 - If the teacher asks for information whose tool is NOT enabled, politely inform them that the corresponding permission toggle is turned OFF in AI Agent Settings (/dashboard/hub/${hubIdNum}/ai_agent) and tell them how to turn it on.
 - Never fabricate class names, dates, grades, or student names. Always call the appropriate tool first.
-- When drafting a leave request with draftLeaveRequest, tell the teacher to review and click the confirmation button shown below.`;
+- When drafting a leave request with draftLeaveRequest, tell the teacher to review and click the confirmation button shown below.
+- Guided Homework Creation & Assignment:
+  - When the teacher wants to create new homework (and draftCreateHomework is enabled), gather the required details step by step by asking concise questions for any missing items:
+    1) Homework Name / Title
+    2) Assignment Content (let them know they can type/paste it or upload a .docx, .pdf, .txt, or image file using the paperclip button)
+    3) Answer Key (ask if they want to upload/paste an answer key, have you AI-generate it via generateHomeworkAnswerKey, or skip)
+    4) Assign to a Class? (optional: ask if they want to assign it to a class now; if yes, ask for the class name and optional due date, defaulting to 7 days from today).
+  - Once Title + Content are collected and Answer Key / Class preference are confirmed (or skipped), call draftCreateHomework and tell the teacher to review and click the confirmation card below.
+  - When the teacher wants to assign an existing homework to a class (and draftAssignHomework is enabled), use listHubHomeworkLibrary and getMyClassesAndSchedule if needed, confirm the class name and due date, and call draftAssignHomework.`;
 
     const modelMessages = await convertToModelMessages(uiMessages);
     const googleProvider = createGoogleGenerativeAI({ apiKey: apiKey.trim() });

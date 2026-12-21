@@ -199,6 +199,12 @@ TutorDesk / ClassHub has completed and verified its core academic, financial, se
 - [x] Updated `POST /api/public/save_student_submission`, `POST /api/save_student_submission`, and `POST /api/admin/seed_test_case` (TC-02) to schedule `executeAiGradingJob(jobId)` via Next.js 15 `after()` (`waitUntil`) and return immediately without blocking the Nth student's HTTP response.
 - [x] Created `GET /api/hub/[hub_id]/agent/grading_jobs` and added live auto-polling job status indicators in **Admin Console (TC-02)** and **AI Agent Settings → Activity Log**.
 
+### 26. Copilot Guided Homework Creation & Class Assignment
+- [x] Created `POST /api/hub/[hub_id]/agent/parse_file` supporting `.docx` (`mammoth`), `.txt`, and `.pdf`/image (Gemini multimodal) extraction into rich-text HTML directly from the Copilot chat widget.
+- [x] Updated `POST /api/new_homework` to return `homeworkId` so newly created assignments can be immediately chained to `POST /api/assign_homework`.
+- [x] Added 4 RBAC-gated tools in `src/lib/agent/tools.ts` (`listHubHomeworkLibrary`, `generateHomeworkAnswerKey`, `draftCreateHomework`, `draftAssignHomework`) and updated `src/app/api/hub/[hub_id]/agent/chat/route.ts` with step-by-step slot-filling instructions (title → content/file → answer key/AI generate → optional class & due date).
+- [x] Updated `TeacherAgentWidget.tsx` with a paperclip file-upload button, removable attachment preview chip, `"Create & assign new homework"` quick prompt, and interactive confirmation cards (`Confirm & Create + Assign`, inline `AI Generate Key`, editable Due Date).
+
 ---
 
 ## 🛠️ Current Work (In Progress)
