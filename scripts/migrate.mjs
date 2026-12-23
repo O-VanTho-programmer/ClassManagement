@@ -122,7 +122,9 @@ async function executeStatementSafely(conn, stmt, filename) {
   try {
     await conn.query(stmt);
   } catch (err) {
-    if (!ALREADY_EXISTS_ERRNOS.has(err?.errno)) {
+    const isAlreadyExists = ALREADY_EXISTS_ERRNOS.has(err?.errno);
+    const isTiDbChainedAfter = err?.errno === 1054;
+    if (!isAlreadyExists && !isTiDbChainedAfter) {
       throw err;
     }
 
@@ -146,6 +148,10 @@ async function executeStatementSafely(conn, stmt, filename) {
         }
         return;
       }
+    }
+
+    if (!isAlreadyExists) {
+      throw err;
     }
 
     console.log(

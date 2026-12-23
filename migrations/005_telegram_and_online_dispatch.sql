@@ -1,15 +1,12 @@
 -- Migration 005: Telegram Bot Integration & 15-Min Pre-Class Online Link Dispatch
 
-ALTER TABLE `class`
-  ADD COLUMN `TelegramChatId` VARCHAR(100) NULL AFTER `BillingIntervalMonths`,
-  ADD COLUMN `AutoSendOnlineLink` TINYINT(1) NOT NULL DEFAULT 0 AFTER `TelegramChatId`;
+ALTER TABLE `class` ADD COLUMN `TelegramChatId` VARCHAR(100) NULL AFTER `BillingIntervalMonths`;
+ALTER TABLE `class` ADD COLUMN `AutoSendOnlineLink` TINYINT(1) NOT NULL DEFAULT 0 AFTER `TelegramChatId`;
 
-ALTER TABLE `user`
-  ADD COLUMN `TelegramUserId` VARCHAR(64) NULL AFTER `FaceImagePublicId`,
-  ADD COLUMN `TelegramUsername` VARCHAR(100) NULL AFTER `TelegramUserId`;
+ALTER TABLE `user` ADD COLUMN `TelegramUserId` VARCHAR(64) NULL AFTER `FaceImagePublicId`;
+ALTER TABLE `user` ADD COLUMN `TelegramUsername` VARCHAR(100) NULL AFTER `TelegramUserId`;
 
-ALTER TABLE `teacher_agent_config`
-  ADD COLUMN `CanSendTelegramReminder` TINYINT(1) NOT NULL DEFAULT 1 AFTER `CanDraftLeaveRequest`;
+ALTER TABLE `teacher_agent_config` ADD COLUMN `CanSendTelegramReminder` TINYINT(1) NOT NULL DEFAULT 1 AFTER `CanDraftLeaveRequest`;
 
 CREATE TABLE IF NOT EXISTS `class_online_dispatch_log` (
   `DispatchId` INT NOT NULL AUTO_INCREMENT,
