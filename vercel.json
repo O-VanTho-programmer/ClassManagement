@@ -32,7 +32,6 @@
         {
           "type": "queue/v2beta",
           "topic": "ai-grading-batches",
-          "consumer": "ai-grading-worker",
           "maxDeliveries": 4,
           "retryAfterSeconds": 20
         }
