@@ -67,6 +67,10 @@ interface GradingJobItem {
     status: 'Queued' | 'Running' | 'Completed' | 'Skipped' | 'Failed';
     pendingCount: number;
     threshold: number | null;
+    totalBatches?: number;
+    completedBatches?: number;
+    failedBatches?: number;
+    queueProvider?: string;
     gradedCount: number;
     needsReviewCount: number;
     modelUsed: string | null;
@@ -653,6 +657,8 @@ export default function TeacherAiAgentPage() {
                                             <p className="text-[11px] text-slate-500">
                                                 Pending: {job.pendingCount}
                                                 {job.threshold ? ` / Threshold: ${job.threshold}` : ''}
+                                                {job.totalBatches ? ` · Batch ${Math.min(job.totalBatches, (job.completedBatches || 0) + (job.failedBatches || 0))}/${job.totalBatches}` : ''}
+                                                {job.queueProvider ? ` · ${job.queueProvider === 'vercel_queue' ? 'Vercel Queue' : 'Local Queue'}` : ''}
                                                 {job.status === 'Completed' && ` · Graded: ${job.gradedCount}, Needs Review: ${job.needsReviewCount}`}
                                                 {job.errorMessage && ` · ${job.errorMessage}`}
                                             </p>

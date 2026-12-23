@@ -6,12 +6,10 @@ import {
   STATIC_TEST_CASES,
   type StaticTestCaseKey,
 } from "@/lib/adminSandbox";
-import {
-  enqueueAgentAutoGradingIfEligible,
-  executeAiGradingJob,
-} from "@/lib/agent/autoGradingEngine";
+import { enqueueAgentAutoGradingIfEligible } from "@/lib/agent/autoGradingEngine";
+import { dispatchGradingJobToQueue } from "@/lib/queue/gradingQueue";
 import { dayNames } from "@/utils/dayNames";
-import { after, NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import type { PoolConnection } from "mysql2/promise";
 
 export const maxDuration = 300;
@@ -521,11 +519,22 @@ export async function POST(req: NextRequest) {
 
     if (testCase === "ai_threshold_trigger") {
       const autoTrigger = await enqueueAgentAutoGradingIfEligible(classHomeworkId);
-      if (autoTrigger.queued && autoTrigger.jobId) {
-        const queuedJobId = autoTrigger.jobId;
-        after(async () => {
-          await executeAiGradingJob(queuedJobId);
+      if (
+        autoTrigger.queued &&
+        autoTrigger.jobId &&
+        autoTrigger.studentHomeworkIds?.length
+      ) {
+        const dispatchRes = await dispatchGradingJobToQueue({
+          jobId: autoTrigger.jobId,
+          hubId: Number(autoTrigger.hubId),
+          classId: Number(autoTrigger.classId),
+          classHomeworkId,
+          triggeredByUserId: Number(autoTrigger.triggeredByUserId),
+          triggerSource: "threshold_rule",
+          studentHomeworkIds: autoTrigger.studentHomeworkIds,
         });
+        autoTrigger.queueProvider = dispatchRes.queueProvider;
+        autoTrigger.totalBatches = dispatchRes.totalBatches;
       }
       return NextResponse.json(
         {

@@ -1,13 +1,11 @@
 import pool from "@/lib/db";
-import { after, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { checkPermission, PERMISSIONS } from "@/lib/permissions";
 import type { PoolConnection } from "mysql2/promise";
 import { deleteCloudImage } from "@/lib/cloudinary/cloudinary";
 import { dispatchNotification } from "@/lib/notifications";
-import {
-  enqueueAgentAutoGradingIfEligible,
-  executeAiGradingJob,
-} from "@/lib/agent/autoGradingEngine";
+import { enqueueAgentAutoGradingIfEligible } from "@/lib/agent/autoGradingEngine";
+import { dispatchGradingJobToQueue } from "@/lib/queue/gradingQueue";
 
 export const maxDuration = 300;
 
@@ -142,14 +140,23 @@ export async function POST(req: Request) {
                 [studentHomeworkId]
             );
             if (chRow.length > 0) {
-                const enqueueResult = await enqueueAgentAutoGradingIfEligible(
-                    Number(chRow[0].ClassHomeworkId)
-                );
-                if (enqueueResult.queued && enqueueResult.jobId) {
+                const classHomeworkId = Number(chRow[0].ClassHomeworkId);
+                const enqueueResult = await enqueueAgentAutoGradingIfEligible(classHomeworkId);
+                if (
+                    enqueueResult.queued &&
+                    enqueueResult.jobId &&
+                    enqueueResult.studentHomeworkIds?.length
+                ) {
                     autoGradingQueued = true;
                     jobId = enqueueResult.jobId;
-                    after(async () => {
-                        await executeAiGradingJob(enqueueResult.jobId!);
+                    await dispatchGradingJobToQueue({
+                        jobId: enqueueResult.jobId,
+                        hubId: Number(enqueueResult.hubId),
+                        classId: Number(enqueueResult.classId),
+                        classHomeworkId,
+                        triggeredByUserId: Number(enqueueResult.triggeredByUserId),
+                        triggerSource: "threshold_rule",
+                        studentHomeworkIds: enqueueResult.studentHomeworkIds,
                     });
                 }
             }

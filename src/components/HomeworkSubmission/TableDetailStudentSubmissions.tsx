@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
-import { Edit, Loader2, ShieldAlert, ShieldCheck, ShieldOff, Sparkles } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useParams } from 'next/navigation';
+import { CheckCircle2, Edit, Loader2, RefreshCw, ShieldAlert, ShieldCheck, ShieldOff, Sparkles, AlertTriangle } from 'lucide-react';
 import LoadingState from '../QueryState/LoadingState';
 import ErrorState from '../QueryState/ErrorState';
 import IconButton from '../IconButton/IconButton';
@@ -9,9 +10,21 @@ import Button from '../Button/Button';
 import { addStudentHomeworkQuestion } from '@/lib/api/addStudentHomeworkQuestion';
 import { saveGrade } from '@/lib/api/HomeworkSubmission/saveGrade';
 import { useQueryClient } from '@tanstack/react-query';
-import { gradeStudentHomeworkBatchUseAI } from '@/lib/api/gradeStudentHomeworkBatchUseAI';
 import { useAlert } from '../AlertProvider/AlertContext';
-import { saveGradeAndStudentHomeworkQuestion } from '@/lib/api/HomeworkSubmission/saveGradeAndStudentHomeworkQuestion';
+import api from '@/lib/axios';
+
+interface GradingJobSummary {
+    jobId: number;
+    status: 'Queued' | 'Running' | 'Completed' | 'Skipped' | 'Failed';
+    pendingCount: number;
+    totalBatches: number;
+    completedBatches: number;
+    failedBatches: number;
+    queueProvider: string;
+    gradedCount: number;
+    needsReviewCount: number;
+    errorMessage?: string | null;
+}
 
 interface TableDetailStudentSubmissionsProps {
     studentSubmissionsList: StudentWithHomework[],
@@ -36,22 +49,52 @@ export default function TableDetailStudentSubmissions({
     class_homework_id,
     answerKey,
 }: TableDetailStudentSubmissionsProps) {
-
-    if (isLoading) {
-        return <LoadingState message='Loading gradebook...' />
-    }
-
-    if (isError) {
-        return <ErrorState message={error || 'Error loading gradebook'} />
-    }
-
+    const params = useParams();
+    const hubId = params?.hub_id as string | undefined;
     const queryClient = useQueryClient();
     const { showAlert } = useAlert();
 
     const questionColumns = Array.from({ length: total_question }, (_, i) => i + 1);
 
-    const [isGrading, setIsGrading] = useState<boolean>(false);
+    const [isEnqueueing, setIsEnqueueing] = useState<boolean>(false);
     const [gradingStudent, setGradingStudent] = useState<string[]>([]);
+    const [activeJob, setActiveJob] = useState<GradingJobSummary | null>(null);
+    const lastCompletedBatchesRef = useRef<number>(0);
+
+    const fetchLatestJob = useCallback(async () => {
+        if (!hubId || !class_homework_id) return null;
+        try {
+            const res = await api.get(`/hub/${hubId}/agent/grading_jobs?classHomeworkId=${class_homework_id}&limit=1`);
+            const job: GradingJobSummary | null = res.data?.jobs?.[0] || null;
+            setActiveJob(job);
+            if (job) {
+                const doneNow = (job.completedBatches || 0) + (job.failedBatches || 0);
+                if (doneNow > lastCompletedBatchesRef.current) {
+                    lastCompletedBatchesRef.current = doneNow;
+                    queryClient.invalidateQueries({
+                        queryKey: ['student_homework_question_by_class_homework_id', class_homework_id],
+                    });
+                }
+            }
+            return job;
+        } catch {
+            return null;
+        }
+    }, [hubId, class_homework_id, queryClient]);
+
+    useEffect(() => {
+        fetchLatestJob();
+    }, [fetchLatestJob]);
+
+    useEffect(() => {
+        if (!activeJob || (activeJob.status !== 'Queued' && activeJob.status !== 'Running')) {
+            return;
+        }
+        const timer = setInterval(() => {
+            fetchLatestJob();
+        }, 2500);
+        return () => clearInterval(timer);
+    }, [activeJob, fetchLatestJob]);
 
     const mapStudentSubmissionList = useMemo(() => {
         const mapStudentSubmissions = new Map<string, StudentWithHomework>();
@@ -63,6 +106,14 @@ export default function TableDetailStudentSubmissions({
         return mapStudentSubmissions;
     }, [studentSubmissionsList]);
 
+    if (isLoading) {
+        return <LoadingState message='Loading gradebook...' />
+    }
+
+    if (isError) {
+        return <ErrorState message={error || 'Error loading gradebook'} />
+    }
+
     const onOpenGrader = (studentId: string) => {
         const selectedStudentSubmission = mapStudentSubmissionList.get(studentId);
 
@@ -73,102 +124,106 @@ export default function TableDetailStudentSubmissions({
         handleOpenGrader(selectedStudentSubmission);
     }
 
-    const handleGradeAllBatch = async () => {
+    const isJobActive = activeJob?.status === 'Queued' || activeJob?.status === 'Running';
+    const isGrading = isEnqueueing || isJobActive;
+
+    const handleGradeAllBatch = async (retryJobId?: number) => {
         if (!answerKey) {
             showAlert("Please set an Answer Key first.", 'warning');
             return;
         }
-
-        setIsGrading(true);
-
-        try {
-            const validSubmissions: { studentId: string, submission: StudentWithHomework }[] = [];
-
-            for (const student of students_homework_questions) {
-                const submission = mapStudentSubmissionList.get(student.student_id);
-                if (submission && submission.submission_urls && submission.submission_urls.length > 0) {
-                    validSubmissions.push({ studentId: student.student_id, submission });
-                }
-            }
-
-            if (validSubmissions.length === 0) {
-                showAlert("No submissions found to grade.", "info");
-                return;
-            }
-
-            const BATCH_SIZE = 5;
-            for (let i = 0; i < validSubmissions.length; i += BATCH_SIZE) {
-                const currentBatch = validSubmissions.slice(i, i + BATCH_SIZE);
-                const batchStudentIds = currentBatch.map(b => b.studentId);
-                const submissionsBatch = currentBatch.map(b => ({
-                    ...b.submission,
-                    submission_urls: b.submission.submission_urls?.map(item => ({
-                        ...item,
-                        url: item.url.toLowerCase().includes('.pdf') ? item.url.replace(/\.pdf$/i, '.jpg') : item.url
-                    }))
-                }));
-
-                setGradingStudent(batchStudentIds);
-
-                try {
-                    const aiRes = await gradeStudentHomeworkBatchUseAI(answerKey, submissionsBatch);
-
-                    if (aiRes?.status === 200 && aiRes.data) {
-                        const submissionsRes = aiRes.data;
-
-                        for (const submission of submissionsRes) {
-                            const { grade, feedback, questions, is_readable } = submission;
-
-                            if (is_readable === false) {
-                                // Flag as NeedsReview — do NOT save a fabricated grade
-                                await saveGradeAndStudentHomeworkQuestion(
-                                    submission.student_homework_id,
-                                    0,
-                                    feedback || "Image unreadable",
-                                    [],
-                                    true,
-                                    false // isReadable
-                                );
-                            } else {
-                                await saveGradeAndStudentHomeworkQuestion(
-                                    submission.student_homework_id,
-                                    grade,
-                                    feedback,
-                                    questions,
-                                    true,
-                                    true
-                                );
-                            }
-                        }
-
-                        queryClient.invalidateQueries({ queryKey: ['student_homework_question_by_class_homework_id', class_homework_id] })
-                    }
-                } catch (err) {
-                    console.error(`Failed to grade student batch`, err);
-                } finally {
-                    setGradingStudent([]);
-                }
-            }
-        } catch (error) {
-            console.error("Batch grading failed", error);
-            alert("An error occurred during batch grading.");
-        } finally {
-            setIsGrading(false);
-            setGradingStudent([]);
+        if (!hubId) {
+            showAlert("Unable to identify hub context.", 'error');
+            return;
         }
-    }
+
+        setIsEnqueueing(true);
+        try {
+            const res = await api.post(`/hub/${hubId}/agent/grading_jobs`, {
+                classHomeworkId: Number(class_homework_id),
+                ...(retryJobId ? { retryJobId } : {}),
+            });
+            const data = res.data;
+            if (data?.queued) {
+                lastCompletedBatchesRef.current = 0;
+                showAlert(
+                    `Queued ${data.pendingCount} ungraded submission(s) across ${data.totalBatches} batch(es). You can safely leave this page.`,
+                    'success'
+                );
+                await fetchLatestJob();
+            } else {
+                showAlert(data?.reason || "No ungraded submissions queued.", data?.alreadyRunning ? 'info' : 'warning');
+                await fetchLatestJob();
+            }
+        } catch (err: any) {
+            showAlert(err?.response?.data?.message || "Failed to queue AI grading job.", 'error');
+        } finally {
+            setIsEnqueueing(false);
+        }
+    };
 
     return (
         <div className="p-8 bg-gray-50 min-h-screen">
             <div className='flex justify-between items-center mb-4'>
                 <h1 className="text-2xl font-bold text-gray-900 mb-6">Homework Gradebook</h1>
                 <Button style='bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-medium rounded-lg hover:from-blue-600 hover:to-indigo-700 transition-all shadow-md disabled:bg-gray-400 disabled:from-gray-400 disabled:cursor-not-allowed'
-                    color='blue' title='Grade All' onClick={handleGradeAllBatch}
+                    color='blue' title={isJobActive ? 'Grading in Background...' : 'Grade All Ungraded'} onClick={() => handleGradeAllBatch()}
                     disabled={isGrading}
                     isSaving={isGrading}
                     icon={isGrading ? Loader2 : Sparkles}
                 />
             </div>
+
+            {activeJob && (
+                <div
+                    className={`mb-4 px-4 py-3 rounded-xl border flex flex-wrap items-center justify-between gap-3 text-xs ${
+                        activeJob.status === 'Completed'
+                            ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                            : activeJob.status === 'Failed'
+                            ? 'bg-rose-50 border-rose-200 text-rose-900'
+                            : 'bg-indigo-50 border-indigo-200 text-indigo-900'
+                    }`}
+                >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                        {isJobActive ? (
+                            <Loader2 className="w-4 h-4 animate-spin text-indigo-600 shrink-0" />
+                        ) : activeJob.status === 'Completed' ? (
+                            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                        ) : (
+                            <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+                        )}
+                        <div>
+                            <div className="font-bold flex flex-wrap items-center gap-2">
+                                <span>
+                                    Background AI Grading (Job #{activeJob.jobId}): {activeJob.status}
+                                </span>
+                                <span className="px-2 py-0.5 rounded-full bg-white/80 border border-current/15 text-[10px] font-mono">
+                                    Batch {Math.min(activeJob.totalBatches, activeJob.completedBatches + activeJob.failedBatches)} / {activeJob.totalBatches}
+                                </span>
+                                <span className="px-2 py-0.5 rounded-full bg-white/80 border border-current/15 text-[10px]">
+                                    {activeJob.queueProvider === 'vercel_queue' ? 'Vercel Queue' : 'Local Queue'}
+                                </span>
+                            </div>
+                            <p className="text-[11px] opacity-85 mt-0.5">
+                                {isJobActive
+                                    ? `Graded ${activeJob.gradedCount} of ${activeJob.pendingCount} ungraded submission(s). You can safely navigate to other pages — you will be notified when complete.`
+                                    : `Processed ${activeJob.gradedCount} graded, ${activeJob.needsReviewCount} flagged for review${activeJob.failedBatches > 0 ? `, ${activeJob.failedBatches} batch(es) failed` : ''}.${activeJob.errorMessage ? ` (${activeJob.errorMessage})` : ''}`}
+                            </p>
+                        </div>
+                    </div>
+                    {(activeJob.status === 'Failed' || activeJob.failedBatches > 0) && (
+                        <button
+                            type="button"
+                            disabled={isGrading}
+                            onClick={() => handleGradeAllBatch(activeJob.jobId)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs cursor-pointer disabled:opacity-50"
+                        >
+                            <RefreshCw className="w-3.5 h-3.5" />
+                            Retry Ungraded Batches
+                        </button>
+                    )}
+                </div>
+            )}
 
             <div className="bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden">
                 <div className="overflow-x-auto">

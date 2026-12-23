@@ -221,6 +221,10 @@ interface Tc2JobStatus {
   status: "Queued" | "Running" | "Completed" | "Skipped" | "Failed";
   gradedCount: number;
   needsReviewCount: number;
+  totalBatches?: number;
+  completedBatches?: number;
+  failedBatches?: number;
+  queueProvider?: string;
   modelUsed?: string | null;
   errorMessage?: string | null;
 }
@@ -1702,6 +1706,13 @@ export default function AdminConsolePage() {
                                     )}
                                     <span>
                                       Job #{tc2JobStatus.jobId}: {tc2JobStatus.status}
+                                      {tc2JobStatus.totalBatches
+                                        ? ` (Batch ${Math.min(
+                                            tc2JobStatus.totalBatches,
+                                            (tc2JobStatus.completedBatches || 0) +
+                                              (tc2JobStatus.failedBatches || 0)
+                                          )}/${tc2JobStatus.totalBatches})`
+                                        : ""}
                                     </span>
                                     {tc2JobStatus.status === "Completed" && (
                                       <span>

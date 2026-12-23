@@ -205,6 +205,13 @@ TutorDesk / ClassHub has completed and verified its core academic, financial, se
 - [x] Added 4 RBAC-gated tools in `src/lib/agent/tools.ts` (`listHubHomeworkLibrary`, `generateHomeworkAnswerKey`, `draftCreateHomework`, `draftAssignHomework`) and updated `src/app/api/hub/[hub_id]/agent/chat/route.ts` with step-by-step slot-filling instructions (title → content/file → answer key/AI generate → optional class & due date).
 - [x] Updated `TeacherAgentWidget.tsx` with a paperclip file-upload button, removable attachment preview chip, `"Create & assign new homework"` quick prompt, and interactive confirmation cards (`Confirm & Create + Assign`, inline `AI Generate Key`, editable Due Date).
 
+### 27. Durable AI Grading Queue (`@vercel/queue`) & Non-Blocking Grade All
+- [x] Installed `@vercel/queue` and registered the push consumer in `vercel.json` (`src/app/api/queues/ai_grading/route.ts`, topic `ai-grading-batches`, `maxDeliveries: 4`, `retryAfterSeconds: 20`).
+- [x] Created `migrations/007_ai_grading_queue_batches.sql` (and updated `migrations/cloud_schema.sql`) adding `manual_batch` to `ai_grading_job.TriggerSource` along with `TotalBatches`, `CompletedBatches`, `FailedBatches`, and `QueueProvider`.
+- [x] Refactored `src/lib/agent/autoGradingEngine.ts` with `enqueueManualBatchGrading()` (ungraded submissions only), `processSingleGradingBatch()` (idempotent 5-submission chunk worker), `recordFailedGradingBatch()`, and `finalizeGradingJobIfComplete()`.
+- [x] Created `src/lib/queue/gradingQueue.ts` (fan-out publisher with `idempotencyKey` and automatic Next.js `after()` fallback for local dev) and `src/app/api/queues/ai_grading/route.ts` (`handleCallback` with Exponential Backoff retries).
+- [x] Updated `POST /api/hub/[hub_id]/agent/grading_jobs`, submission routes, `seed_test_case`, and Gradebook UI (`TableDetailStudentSubmissions.tsx`) so **Grade All Ungraded** runs asynchronously in the background while teachers freely navigate across pages.
+
 ---
 
 ## 🛠️ Current Work (In Progress)

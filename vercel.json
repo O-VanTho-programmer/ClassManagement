@@ -25,5 +25,18 @@
       "path": "/api/cron/send_online_links",
       "requestMethod": "GET"
     }
+  },
+  "functions": {
+    "src/app/api/queues/ai_grading/route.ts": {
+      "experimentalTriggers": [
+        {
+          "type": "queue/v2beta",
+          "topic": "ai-grading-batches",
+          "consumer": "ai-grading-worker",
+          "maxDeliveries": 4,
+          "retryAfterSeconds": 20
+        }
+      ]
+    }
   }
 }
