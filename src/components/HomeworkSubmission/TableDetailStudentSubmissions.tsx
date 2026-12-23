@@ -176,13 +176,12 @@ export default function TableDetailStudentSubmissions({
 
             {activeJob && (
                 <div
-                    className={`mb-4 px-4 py-3 rounded-xl border flex flex-wrap items-center justify-between gap-3 text-xs ${
-                        activeJob.status === 'Completed'
-                            ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                            : activeJob.status === 'Failed'
+                    className={`mb-4 px-4 py-3 rounded-xl border flex flex-wrap items-center justify-between gap-3 text-xs ${activeJob.status === 'Completed'
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                        : activeJob.status === 'Failed'
                             ? 'bg-rose-50 border-rose-200 text-rose-900'
                             : 'bg-indigo-50 border-indigo-200 text-indigo-900'
-                    }`}
+                        }`}
                 >
                     <div className="flex items-center gap-2.5 min-w-0">
                         {isJobActive ? (
@@ -195,13 +194,7 @@ export default function TableDetailStudentSubmissions({
                         <div>
                             <div className="font-bold flex flex-wrap items-center gap-2">
                                 <span>
-                                    Background AI Grading (Job #{activeJob.jobId}): {activeJob.status}
-                                </span>
-                                <span className="px-2 py-0.5 rounded-full bg-white/80 border border-current/15 text-[10px] font-mono">
-                                    Batch {Math.min(activeJob.totalBatches, activeJob.completedBatches + activeJob.failedBatches)} / {activeJob.totalBatches}
-                                </span>
-                                <span className="px-2 py-0.5 rounded-full bg-white/80 border border-current/15 text-[10px]">
-                                    {activeJob.queueProvider === 'vercel_queue' ? 'Vercel Queue' : 'Local Queue'}
+                                    AI Grading: {activeJob.status}
                                 </span>
                             </div>
                             <p className="text-[11px] opacity-85 mt-0.5">
@@ -299,14 +292,13 @@ export default function TableDetailStudentSubmissions({
                                                         {statusText}
                                                     </span>
                                                     {(student.homework_status === 'Submitted' || student.total_score !== null) && submission?.security_status && (
-                                                        <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold border ${
-                                                            submission.security_status === 'Verified'   ? 'bg-emerald-50 text-emerald-600 border-emerald-100' :
+                                                        <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold border ${submission.security_status === 'Verified' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' :
                                                             submission.security_status === 'Unverified' ? 'bg-amber-50 text-amber-600 border-amber-100' :
-                                                                                                          'bg-gray-50 text-gray-400 border-gray-100'
-                                                        }`}>
-                                                            {submission.security_status === 'Verified'   && <ShieldCheck size={10} />}
+                                                                'bg-gray-50 text-gray-400 border-gray-100'
+                                                            }`}>
+                                                            {submission.security_status === 'Verified' && <ShieldCheck size={10} />}
                                                             {submission.security_status === 'Unverified' && <ShieldAlert size={10} />}
-                                                            {submission.security_status === 'None'       && <ShieldOff size={10} />}
+                                                            {submission.security_status === 'None' && <ShieldOff size={10} />}
                                                             {submission.security_status}
                                                         </span>
                                                     )}
