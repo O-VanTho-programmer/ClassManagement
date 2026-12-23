@@ -212,6 +212,10 @@ TutorDesk / ClassHub has completed and verified its core academic, financial, se
 - [x] Created `src/lib/queue/gradingQueue.ts` (fan-out publisher with `idempotencyKey` and automatic Next.js `after()` fallback for local dev) and `src/app/api/queues/ai_grading/route.ts` (`handleCallback` with Exponential Backoff retries).
 - [x] Updated `POST /api/hub/[hub_id]/agent/grading_jobs`, submission routes, `seed_test_case`, and Gradebook UI (`TableDetailStudentSubmissions.tsx`) so **Grade All Ungraded** runs asynchronously in the background while teachers freely navigate across pages.
 
+### 28. CI/CD Automated Database Migration Runner (`scripts/migrate.mjs`)
+- [x] Created `scripts/migrate.mjs` (`npm run db:migrate` & `npm run db:migrate:status`) with `schema_migrations` SHA-256 tracking, automatic TLSv1.2 SSL for TiDB Cloud/cloud MySQL, and idempotent clause-level adoption for already-applied schemas.
+- [x] Updated `migrations/cloud_schema.sql` with `schema_migrations` and integrated **Run Cloud Database Migrations** into `.github/workflows/deploy.yml` before the Vercel deployment stage.
+
 ---
 
 ## 🛠️ Current Work (In Progress)

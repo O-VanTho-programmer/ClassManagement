@@ -556,6 +556,14 @@ CREATE TABLE IF NOT EXISTS `ai_grading_job` (
   CONSTRAINT `fk_agj_user` FOREIGN KEY (`TriggeredByUserId`) REFERENCES `user` (`UserId`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Table: schema_migrations
+CREATE TABLE IF NOT EXISTS `schema_migrations` (
+  `Filename` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `Checksum` char(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `AppliedAt` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`Filename`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Seed system permissions
 INSERT IGNORE INTO `permissions` (`PermissionId`, `Code`, `Description`) VALUES
 (22, 'CREATE_CLASS', 'Create new classes'),
